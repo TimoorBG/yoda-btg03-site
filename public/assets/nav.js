@@ -25,7 +25,7 @@
   light.setAttribute('aria-hidden','true')
   const container=el.closest('dialog')||document.body
   const pos={left:0,top:0}
-  Object.assign(light.style,{left:r.left-pos.left+'px',top:r.top-pos.top+'px',width:r.width+'px',height:r.height+'px',borderRadius:getComputedStyle(el).borderRadius,background:'radial-gradient(circle at '+(e.clientX-r.left)+'px '+(e.clientY-r.top)+'px,#fff2d990,transparent 65%),#cc611726'})
+  Object.assign(light.style,{left:r.left-pos.left+'px',top:r.top-pos.top+'px',width:r.width+'px',height:r.height+'px',borderRadius:getComputedStyle(el).borderRadius,background:'#cc611733'})
   container.append(light)
   pressed.light=light
  },{passive:true})
@@ -54,7 +54,8 @@
   if(a){
    pill.style.transform='translate('+a.offsetLeft+'px,'+a.offsetTop+'px)'
    pill.style.width=a.offsetWidth+'px'
-   pill.style.height=a.offsetHeight+'px'
+   pill.style.height='3px'
+   pill.style.marginTop=(a.offsetHeight-3)+'px'
    if(reveal&&(a.offsetLeft<tabs.scrollLeft+10||a.offsetLeft+a.offsetWidth>tabs.scrollLeft+tabs.clientWidth-15)){
     tabs.scrollTo({left:a.offsetLeft-(tabs.clientWidth-a.offsetWidth)/2,behavior:reduced.matches?'instant':'smooth'})
    }
