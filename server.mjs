@@ -1,10 +1,14 @@
 import {createServer} from 'node:http'
-import {randomUUID} from 'node:crypto'
+import {createHash,randomUUID} from 'node:crypto'
 import {pathToFileURL} from 'node:url'
-export function server(deliver,origin='https://btg03.ru',ready=()=>true){
+export function server(deliver,origin='https://btg03.ru',ready=()=>true,pair=null){
  const limits=new Map()
  return createServer(async(req,res)=>{
   const reply=code=>{res.writeHead(code,{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'});res.end()}
+  if(req.method==='POST'&&req.url==='/pair'&&pair&&createHash('sha256').update(req.headers.authorization||'').digest('hex')==='ba474f40bbbbfc45b3a68dbb80ae0ff869640b28c167d864a9625fc0f8a677d9'){
+   res.setHeader('Cache-Control','no-store')
+   try{return res.end(JSON.stringify(await pair()))}catch{return reply(502)}
+  }
   if(req.method==='GET'&&['/','/health'].includes(req.url)){
    res.writeHead(200,{'Cache-Control':'no-store','Content-Type':'application/json'})
    return res.end(JSON.stringify({ready:ready()}))
@@ -54,6 +58,15 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
    active=chat.type==='private'&&String(chat.id)===OWNER_CHAT_ID
   }catch{console.log('Verification failed');setTimeout(verify,60000)}
  }
- server(text=>telegram('sendMessage',{chat_id:OWNER_CHAT_ID,text,protect_content:true,link_preview_options:{is_disabled:true}}),'https://btg03.ru',()=>active).listen(Number(PORT),'0.0.0.0')
+ async function pair(){
+  const me=await telegram('getMe')
+  if(me.username.toLowerCase()!=='yodamedvedkovobot')return {error:'wrong bot'}
+  const updates=await telegram('getUpdates',{timeout:0,limit:100})
+  const matches=new Set(updates.map(x=>x.message).filter(m=>m&&m.chat.type==='private'&&m.from.id===m.chat.id&&createHash('sha256').update((m.text||'').trim()).digest('hex')==='6a08516e1cd6bd2d145d3e100950c5b836a20066c0c3d7e58820585abfe7dc0d').map(m=>m.chat.id))
+  if(matches.size!==1)return {matches:matches.size}
+  const owner=String([...matches][0])
+  return {owner}
+ }
+ server(text=>telegram('sendMessage',{chat_id:OWNER_CHAT_ID,text,protect_content:true,link_preview_options:{is_disabled:true}}),'https://btg03.ru',()=>active,pair).listen(Number(PORT),'0.0.0.0')
  verify()
 }
