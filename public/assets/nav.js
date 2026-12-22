@@ -148,6 +148,7 @@
     for(const deal of document.querySelectorAll('[data-end]'))if(Date.now()<Date.parse(deal.dataset.end+'T23:59:59.999+03:00')){deal.hidden=false;deal.nextElementSibling.hidden=true}
     dock.setAttribute('onclick',data.action)
     document.title=data.title
+    window.dispatchEvent(new Event('yoda-page'))
     document.querySelector('meta[name=description]').content=data.desc
     document.querySelector('link[rel=canonical]').href='https://btg03.ru'+(url.pathname==='/index.html'?'/':url.pathname)
     for(const link of bar.querySelectorAll('a')){
