@@ -41,11 +41,11 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  async function telegram(method,body={}){
   let r
   for(let attempt=0;attempt<3;attempt++){
-   try{r=await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(9000)})
+   try{r=await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(10500)})
     break
    }catch(e){
     console.log(method,e.cause?.code||e.name)
-    if(attempt===2||!['ECONNREFUSED','EAI_AGAIN','ENETUNREACH','UND_ERR_CONNECT_TIMEOUT'].includes(e.cause?.code))throw e
+    if(attempt===2||(method==='sendMessage'&&!['ECONNREFUSED','EAI_AGAIN','ENETUNREACH','UND_ERR_CONNECT_TIMEOUT'].includes(e.cause?.code)))throw e
     await new Promise(resolve=>setTimeout(resolve,500))
    }
   }
@@ -56,6 +56,7 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  }
  async function verify(){
   if(!BOT_TOKEN)return
+  if(!/^\d+:[\w-]{25,}$/.test(BOT_TOKEN))console.log('Check token format')
   try{
    const me=await telegram('getMe')
    if(me.username.toLowerCase()!=='yodamedvedkovobot')return console.log('Bot name mismatch')
