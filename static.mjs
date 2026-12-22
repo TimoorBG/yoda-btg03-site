@@ -32,3 +32,27 @@ export function serve(req,res){
  res.end(req.method==='HEAD'?undefined:body)
  return true
 }
+import editor from './editor.cjs'
+const originals=new Map([...files].filter(([key])=>key.endsWith('.html')).map(([key,f])=>[key,f.bytes.toString()]))
+const body=html=>html.split('</header>')[1].split('<footer')[0].replace(/<script[^>]*>.*?<\/script>/gs,'')
+const esc=text=>text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+export function publish(data){
+ const pages=new Map(),edits={}
+ for(const [path,base] of originals){
+  const id=path==='/index.html'?'YODA':path.slice(1,-5)
+  let html=editor.decorate(base,id,data)
+  html=html.replace(/<span data-price="([\w-]+)">.*?<\/span>/g,(s,key)=>data[key]?'<span data-price="'+key+'">'+(data.exact.includes(key)?'':'от ')+data[key].toLocaleString('ru-RU')+' ₽</span>':s)
+  if(id==='skidki')for(const [key,p] of Object.entries(data.promos)){
+   const re=new RegExp('(<div class="promo" id="'+key+'"><h2>[^<]+</h2>)')
+   html=html.replace(re,(_,a)=>a+'<div hidden data-end="'+p.end+'"><p>'+esc(p.note)+'</p><small>По '+p.end.split('-').reverse().join('.')+' включительно</small></div>')
+  }
+  if(html!==base)edits[path]=body(html)
+  pages.set(path,html)
+ }
+ const extra=Object.keys(edits).length?'<script type="application/json" id="catalog-pages">'+JSON.stringify(edits).replaceAll('<','\\u003c')+'</script>':''
+ for(const [key,html] of pages){
+  const bytes=Buffer.from(html.replace('<header class="glassbar">',()=>extra+'<header class="glassbar">'))
+  const tag='W/"'+createHash('sha256').update(bytes).digest('hex').slice(0,24)+'"'
+  files.set(key,{bytes,tag,type:types['.html'],gz:gzipSync(bytes)})
+ }
+}

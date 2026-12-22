@@ -1,8 +1,8 @@
 import {randomBytes,randomInt,createHmac} from 'node:crypto'
-export function team(api,owner,bot,token){
+export function team(api,owner,bot,token,issue){
  const codes=new Map(),pending=new Map()
  const button=(text,callback_data)=>({text,callback_data})
- const menu=[[button('👥 Сотрудники','list')],[button('➕ Добавить сотрудника','add')],[button('🔄 Проверить доступ','list')]]
+ const menu=[[button('Редактировать сайт','site')],[button('👥 Сотрудники','list')],[button('➕ Добавить сотрудника','add')],[button('🔄 Проверить доступ','list')]]
  const say=(chat_id,text,rows=[])=>api('sendMessage',{chat_id,text,protect_content:true,...(rows.length?{reply_markup:{inline_keyboard:rows}}:{})})
  const admin=(text,rows=menu)=>say(owner,text,rows)
  const name=u=>[u.first_name,u.last_name,u.username?'@'+u.username:''].filter(Boolean).join(' ').replace(/[\p{C}\p{Z}]+/gu,' ').trim().slice(0,55)||'Сотрудник'
@@ -61,6 +61,10 @@ export function team(api,owner,bot,token){
    return say(id,'Код сотрудника Yoda: '+code+'\nПередайте код лично руководителю. Срок действия — 10 минут с момента выдачи. Код сам по себе не даёт доступа к заявкам.')
   }
   const action=q?.data||text
+  if(issue&&(action==='/site'||action==='site')){
+   if(!q&&m.date&&Date.now()/1000-m.date>120)return
+   return say(owner,'Вход в управление сайтом Yoda\nОдноразовый код на 5 минут\n'+issue()+'\nВведите его только на btg03.ru/admin. Никому не передавайте код.',[[{text:'Открыть админку',url:'https://btg03.ru/admin'}]])
+  }
   if(['home','/start','/admin','/menu'].includes(action)){
    pending.clear()
    return admin('Yoda Медведково · Управление доступом\nВы всегда получаете заявки. Сотрудникам доступны только новые обращения после вашего подтверждения.')
@@ -121,7 +125,7 @@ export function team(api,owner,bot,token){
   copies(text).catch(()=>{})
  }
  async function run(){
-  await api('setMyCommands',{scope:{type:'chat',chat_id:owner},commands:[{command:'admin',description:'Управление сотрудниками'},{command:'staff',description:'Список и отзыв доступа'},{command:'add',description:'Добавить сотрудника'}]}).catch(()=>console.log('Command menu unavailable'))
+  await api('setMyCommands',{scope:{type:'chat',chat_id:owner},commands:[{command:'site',description:'Редактировать сайт'},{command:'admin',description:'Управление сотрудниками'},{command:'staff',description:'Список и отзыв доступа'},{command:'add',description:'Добавить сотрудника'}]}).catch(()=>console.log('Command menu unavailable'))
   const commands=await api('getMyCommands',{scope:{type:'chat',chat_id:owner}}).catch(()=>[])
   if(commands.some(cmd=>cmd.command==='admin'))console.log('Owner commands confirmed')
   let offset=0,first=true

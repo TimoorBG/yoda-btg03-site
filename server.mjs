@@ -1,3 +1,4 @@
+import {manager} from './manager.mjs'
 import {serve} from './static.mjs'
 import {team} from './team.mjs'
 import {setDefaultResultOrder} from 'node:dns'
@@ -5,9 +6,10 @@ setDefaultResultOrder('ipv4first')
 import {createServer} from 'node:http'
 import {randomUUID} from 'node:crypto'
 import {pathToFileURL} from 'node:url'
-export function server(deliver,origin='https://btg03.ru',ready=()=>true){
+export function server(deliver,origin='https://btg03.ru',ready=()=>true,admin=null){
  const limits=new Map()
  return createServer(async(req,res)=>{
+  if(admin&&/^\/admin(?:[/?]|$)/.test(req.url))return admin.handle(req,res).catch(()=>{res.statusCode=500;res.end()})
   const reply=code=>{res.writeHead(code,{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'});res.end()}
   if((req.method==='GET'||req.method==='HEAD')&&serve(req,res))return
   if(req.method==='GET'&&req.url==='/health'){
@@ -40,6 +42,8 @@ export function server(deliver,origin='https://btg03.ru',ready=()=>true){
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  const {BOT_TOKEN,OWNER_CHAT_ID,PORT=3000}=process.env
+ const admin=manager()
+ admin.load()
  let active=false,staff
  async function telegram(method,body={}){
   let r
@@ -70,11 +74,11 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
    active=chat.type==='private'&&String(chat.id)===OWNER_CHAT_ID
    console.log(active?'Ready':'Owner mismatch')
    if(active){
-    staff=team(telegram,OWNER_CHAT_ID,me.id,BOT_TOKEN)
+    staff=team(telegram,OWNER_CHAT_ID,me.id,BOT_TOKEN,admin.issue)
     staff.run().catch(()=>console.log('Polling stopped'))
    }
   }catch{console.log('Verification failed');setTimeout(verify,30000)}
  }
- server(text=>staff.deliver(text),'https://btg03.ru',()=>active).listen(Number(PORT),'0.0.0.0')
+ server(text=>staff.deliver(text),'https://btg03.ru',()=>active,admin).listen(Number(PORT),'0.0.0.0')
  verify()
 }

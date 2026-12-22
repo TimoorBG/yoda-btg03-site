@@ -1,0 +1,4 @@
+node_modules/
+.env
+probe.mjs
+s3check.mjs

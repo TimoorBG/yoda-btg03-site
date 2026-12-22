@@ -1,0 +1,150 @@
+<!doctype html><html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Yoda · Управление сайтом</title>
+<style>
+@font-face{font-family:Manrope;src:url(/assets/manrope.ttf);font-weight:100 900}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--ink:#0d2344;--sand:#dec1a5;--clay:#ad4e11;--line:#0d234429;color:var(--ink);background:var(--sand);font:15px/1.48 Manrope,Arial,sans-serif}
+body{margin:0 auto;width:min(94%,940px);padding:18px 0 170px}
+[hidden]{display:none!important}
+a{color:inherit;text-underline-offset:3px}button,input,textarea,select{font:inherit;color:inherit}
+input,textarea,select{padding:12px;border-radius:14px;border:1px solid var(--line);background:#fff0df;width:100%;font-size:16px;min-width:0}
+textarea{resize:vertical;min-height:110px}
+button,.btn{font-weight:750;cursor:pointer;background:#0d234410;color:var(--ink);border:0;border-radius:26px;padding:12px 17px;min-height:46px;white-space:nowrap;transition:scale .15s,background .18s}
+:focus-visible{outline:3px solid var(--clay);outline-offset:2px}
+button:active{scale:.96}button:disabled{opacity:.52}
+.primary,nav button[aria-pressed=true]{color:#ffe8d0;background:var(--ink)}
+h1,h2,p{margin:0 0 14px}h1{font-size:clamp(28px,5vw,41px);letter-spacing:-.05em;line-height:1.12}
+h2{font-size:20px;letter-spacing:-.025em}
+header,nav,.row,.foot,.cardhead{display:flex;align-items:center;justify-content:space-between;gap:10px}
+header{margin-bottom:26px}header b{font-size:24px;letter-spacing:-.05em;font-weight:850}header a{margin-left:auto}
+.card,#login,.item{background:#f6dfc9;border:1px solid #fff0dc88;border-radius:22px;padding:20px;margin-top:12px}
+#login{max-width:455px;margin:9vh auto 0;padding:clamp(18px,4vw,36px)}#login button{width:100%;margin-top:14px}
+label{display:block;font-weight:650;margin-top:12px}label>*{margin-top:6px;font-weight:500}
+nav,.dock{background:#f6dfc9f5;box-shadow:0 8px 26px #63341620;backdrop-filter:blur(16px);border:1px solid #fff0dc9c}
+nav{top:8px;position:sticky;z-index:2;overflow:auto;justify-content:flex-start;padding:5px;border-radius:32px;gap:3px;margin:0 0 22px;scrollbar-width:none}
+nav button{background:transparent}
+.dock{position:fixed;bottom:max(8px,env(safe-area-inset-bottom));inset-inline:0;margin:auto;width:min(95%,940px);padding:10px;border-radius:24px;z-index:3}
+.foot>*{flex:1}
+#status,.error{font-size:14px;font-weight:700;overflow-wrap:anywhere;margin:2px 6px 9px}
+.error,.danger{color:#912e0c}
+#msg{margin-top:12px}
+#prices .row{padding:15px 0;border-bottom:1px solid var(--line)}
+#prices .row>span{flex:1;font-weight:650}
+#prices .row input{max-width:130px}
+#prices .row select{width:105px}
+#prices .row:last-child{border:0}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.note{font-size:14px;color:#374252}
+#query{margin-top:6px}
+#prices:empty:after{content:'Совпадений нет. Измените запрос.'}
+#find{display:block;width:100%}
+@media(max-width:600px){header b{font-size:20px}header a{font-size:13px}.card,.item{padding:15px}#prices .row{flex-wrap:wrap}#prices .row span{flex-basis:100%}#prices .row input{flex:1;max-width:none}.foot button{font-size:14px;padding:12px 8px}.pair{grid-template-columns:1fr}nav button{font-size:14px;padding:10px 14px}.controls button{white-space:normal}}
+</style></head>
+<body>
+<header><b>YODA<span style="color:var(--clay)">.</span></b><a href="/" target="_blank" rel="noopener">Открыть сайт ↗</a><button id="leave" hidden>Выйти</button></header>
+<form id="login" hidden><h1>Вход владельца</h1>
+<p>Отправьте <b>/site</b> в личный чат <a href="https://t.me/YodaMedvedkovobot" target="_blank" rel="noopener">@YodaMedvedkovobot</a> и вставьте код из ответа.</p>
+<label>Код на 5 минут<input id="code" autocomplete="one-time-code" autocorrect="off" autocapitalize="off" required maxlength="32" spellcheck="false"></label>
+<button class="primary">Войти</button><div id="msg" role="alert" class="error"></div></form>
+<main id="panel" hidden><nav id="nav"></nav><h1 id="title"></h1><p id="hint"></p><div id="view"></div>
+<div class="controls"><button id="discard">Сбросить черновик</button><button id="restore">Вернуть предыдущую версию в черновик</button></div>
+<div class="dock"><div id="status" role="status"></div><div class="foot"><button id="save">Сохранить</button><button id="publish" class="primary">Опубликовать</button></div></div></main>
+<script>
+const $=id=>document.getElementById(id)
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const categories=['Смартфон','Ноутбук','Планшет','PlayStation','Xbox','MacBook','Умные часы','Другое']
+const parts=[['Цены','Цены на ремонт','Суммы в рублях. Пустое поле оставляет отметку «По запросу».'],['Услуги','Новые услуги','Услуга появится на выбранной странице и в общем прайсе.'],['Товары','Товары в продаже','Видимые товары попадают на страницу покупки. Скрытые останутся только в редакторе.'],['Скидки','Скидки и акции','Заполните оба поля. Акция действует до конца выбранного дня по Москве.'],['Страницы','Тексты сайта','Пустое поле возвращает исходный текст.']]
+let db,d,tab=0,dirty=false,page='YODA',busy=false,query=''
+async function api(action,payload){
+ const r=await fetch('/admin/'+action,payload?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}:{})
+ const result=await r.json()
+ if(r.status===401){$('login').hidden=false;$('panel').hidden=$('leave').hidden=true}
+ if(!r.ok)throw Error(result.error||'Ошибка сервера')
+ return result
+}
+function note(text,error=false){$('status').textContent=text;$('status').classList.toggle('error',error)}
+function touch(){dirty=true;note(db.ready?'Есть несохранённые изменения':'Хранилище не подключено. Только просмотр.',!db.ready)}
+function state(){
+ $('restore').hidden=!db.previous;$('view').querySelectorAll('input:not(#query),textarea,button,select:not(#choose)').forEach(e=>e.disabled=!db.ready)
+ $('save').disabled=$('publish').disabled=!db.ready
+ note(!db.ready?'Хранилище не подключено. Только просмотр.':dirty?'Есть несохранённые изменения':db.changed?'Черновик сохранён. На сайте прежняя версия.':'Опубликованная версия',!db.ready)
+}
+const select=(values,chosen)=>Object.entries(values).map(([v,n])=>'<option value="'+esc(v)+'" '+(String(chosen)===v?'selected':'')+'>'+esc(n)+'</option>').join('')
+function pageOptions(p){return select(Object.fromEntries(Object.entries(db.pages).map(([id,x])=>[id,x.heading])),p)}
+const field=(label,key,value,max=100,type='text')=>'<label>'+label+'<input data-key="'+key+'" value="'+esc(value)+'" maxlength="'+max+'" type="'+type+'" '+(type==='number'?'min=1 max=9999999 inputmode=numeric':'')+'></label>'
+function renderPrices(){
+ const matches=db.rows.filter(([k,n])=>n.toLowerCase().includes(query.trim().toLowerCase()))
+ $('prices').innerHTML=matches.map(([id,n])=>'<div class="row" data-id="'+id+'"><span>'+esc(n)+'</span><select aria-label="Вид цены" data-key="mode">'+select({min:'от',exact:'Точно'},d.exact.includes(id)?'exact':'min')+'</select><input aria-label="'+esc(n)+'" data-key="amount" type="number" min="1" max="9999999" inputmode="numeric" placeholder="Цена, ₽" value="'+esc(d[id])+'"></div>').join('')
+}
+function render(){
+ const content=$('view')
+ $('title').textContent=parts[tab][1];$('hint').textContent=parts[tab][2]
+ for(const b of $('nav').children)b.setAttribute('aria-pressed',String(+b.dataset.i===tab))
+ if(tab===0){
+  content.innerHTML='<div class="card"><input id="query" type="search" placeholder="Найти модель или услугу" aria-label="Поиск по прайсу" value="'+esc(query)+'"><div id="prices"></div></div>'
+  renderPrices()
+ }else if(tab===1||tab===2){
+  const goods=tab===2,arr=goods?d.products:d.services
+  content.innerHTML='<button class="primary" data-add>＋ Добавить '+(goods?'товар':'услугу')+'</button>'+arr.map((x,i)=>'<div class="item" data-id="'+i+'"><div class="cardhead"><b>№ '+(i+1)+'</b><button class="danger" data-remove>Удалить</button></div>'+field(goods?'Модель и комплектация':'Название услуги','name',x.name,goods?85:100)+'<div class="pair"><label>'+(goods?'Тип техники':'Раздел сайта')+'<select data-key="'+(goods?'kind':'page')+'">'+(goods?select(categories,x.kind):pageOptions(x.page))+'</select></label>'+field('Цена, ₽','price',x.price,7,'number')+'</div>'+(goods?field('Состояние, цвет, гарантия','note',x.note,250):'')+'<label>'+(goods?'Показ на сайте':'Вид цены')+'<select data-key="'+(goods?'visible':'min')+'">'+(goods?select({1:'В продаже',0:'Скрыть'},+x.visible):select({1:'Цена от',0:'Точная цена'},+x.min))+'</select></label></div>').join('')
+ }else if(tab===3){
+  content.innerHTML=Object.entries(db.deals).map(([id,n])=>'<div class="item" data-id="'+id+'"><h2>'+esc(n)+'</h2>'+field('Условия','note',d.promos[id]?.note,160)+field('Последний день','end',d.promos[id]?.end,10,'date')+'</div>').join('')
+ }else{
+  const cur=db.pages[page],p=d.pages[page]||{}
+  content.innerHTML='<div class="card"><label>Страница<select id="choose">'+pageOptions(page)+'</select></label>'+field('Заголовок','heading',p.heading,115)+'<p class="note">'+esc(cur.heading)+'</p>'+(cur.desc?'<label>Вступительный текст<textarea data-key="desc" maxlength="650">'+esc(p.desc)+'</textarea></label><p class="note">'+esc(cur.desc)+'</p>':'')+'<a target="_blank" rel="noopener" href="/'+(page==='YODA'?'':page+'.html')+'">На сайте ↗</a></div>'
+ }
+}
+function setDraft(){
+ d=Object.assign({pages:{},products:[],services:[],exact:[],promos:{}},structuredClone(db.draft));dirty=false;render();state()
+}
+$('nav').innerHTML=parts.map(([n],i)=>'<button data-i="'+i+'">'+n+'</button>').join('')
+$('nav').onclick=e=>{if(e.target.dataset.i===undefined)return;tab=+e.target.dataset.i;render();state();window.scrollTo(0,0);e.target.scrollIntoView({block:'nearest',inline:'nearest'})}
+$('view').oninput=e=>{
+ const x=e.target,k=x.dataset.key,id=x.closest('[data-id]')?.dataset.id
+ if(x.id==='query'){query=x.value;renderPrices();return}
+ if(x.id==='choose'){page=x.value;render();state();return}
+ if(!k)return
+ if(tab===0){
+  if(k==='amount')d[id]=x.value
+  else{d.exact=d.exact.filter(v=>v!==id);if(x.value==='exact')d.exact.push(id)}
+ }else if(tab===1||tab===2)(tab===2?d.products:d.services)[id][k]=k==='kind'?+x.value:['min','visible'].includes(k)?x.value==='1':x.value
+ else if(tab===3)(d.promos[id]??={})[k]=x.value
+ else (d.pages[page]??={})[k]=x.value
+ touch()
+}
+$('view').onclick=e=>{
+ if(e.target.hasAttribute('data-add')){
+  if(tab===1)d.services.unshift({page:'telefony',name:'',price:'',min:true})
+  else d.products.unshift({kind:0,name:'',price:'',note:'',visible:true})
+  touch();render();$('view').querySelector('input').focus()
+ }
+ if(e.target.hasAttribute('data-remove')&&confirm('Убрать эту запись из черновика?')){
+  (tab===1?d.services:d.products).splice(+e.target.closest('[data-id]').dataset.id,1)
+  touch();render()
+ }
+}
+async function load(){
+ try{db=await api('data');$('login').hidden=true;$('panel').hidden=$('leave').hidden=false;setDraft()}
+ catch(e){$('login').hidden=false;$('msg').textContent=e.message==='Войдите заново через бота.'?'':e.message}
+}
+$('login').onsubmit=async e=>{e.preventDefault();try{await api('login',{code:$('code').value.trim().toLowerCase()});$('code').value='';await load()}catch(e){$('msg').textContent=e.message}}
+$('leave').onclick=async()=>{if(dirty&&!confirm('Выйти без сохранения?'))return;await api('logout',{});dirty=false;location.reload()}
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
+for(const name of ['save','publish','discard','restore'])$(name).onclick=async()=>{
+ if(busy)return
+ if(name==='publish'&&!confirm('Сохранить и опубликовать весь черновик на btg03.ru?'))return
+ if((name==='discard'||name==='restore')&&!confirm('Заменить текущий черновик? Опубликованный сайт пока не изменится.'))return
+ busy=true;$('panel').inert=true;note('Сохраняем…')
+ try{
+  if(dirty&&(name==='save'||name==='publish')){
+   Object.assign(db,await api('save',{rev:db.rev,draft:d}));dirty=false
+  }
+  if(name!=='save')Object.assign(db,await api(name,{rev:db.rev}))
+  setDraft()
+  if(name==='publish')note('Опубликовано. Обновите открытую страницу сайта.')
+ }catch(e){note(e.message,true)}
+ finally{busy=false;$('panel').inert=false}
+}
+load()
+</script></body></html>

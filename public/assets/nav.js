@@ -31,6 +31,7 @@
  },{passive:true})
  for(const event of ['pointerup','pointercancel','dragstart','scroll'])document.addEventListener(event,release,{capture:true,passive:true})
  window.addEventListener('blur',release)
+ const edits=JSON.parse(document.getElementById('catalog-pages')?.textContent||'{}')
  const version=new URL(document.currentScript.src).search
  let finish=document.querySelector('.finish'),stage=document.querySelector('#mechanism')
  let modelStarted=!!stage
@@ -104,7 +105,7 @@
    if(change){
     const data=JSON.parse(decoder.decode(new Uint8Array(r.memory.buffer,r.content(next),r.size(next))))
     const tpl=document.createElement('template')
-    tpl.innerHTML=data.body
+    tpl.innerHTML=edits[url.pathname==='/'?'/index.html':url.pathname]||data.body
     const slot=tpl.content.querySelector('#mechanism')
     if(slot&&stage){
      if(animate&&pane.contains(stage)){

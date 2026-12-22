@@ -166,3 +166,5 @@ button:active,.pair a:active{transform:none}
 #box #summary{overflow-wrap:anywhere}
 #box [type=tel]{font-variant-numeric:tabular-nums}
 @media(max-width:720px){body #box[open]{width:min(95vw,480px);max-width:95vw;padding:18px;border-radius:26px}#box label{margin-block:10px}#box label input,#box label select{padding-block:11px}}
+.stock{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border-top:1px solid var(--line);padding:22px 0;overflow-wrap:anywhere}
+.stock h3,.stock p{margin:0 0 8px}.stock strong{font-size:21px}
