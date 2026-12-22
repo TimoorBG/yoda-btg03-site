@@ -2,6 +2,7 @@ import {readFileSync,readdirSync} from 'node:fs'
 import {extname} from 'node:path'
 import {createHash} from 'node:crypto'
 import {gzipSync} from 'node:zlib'
+import {primary,legacy,moved,hostname} from './domains.mjs'
 const root=new URL('./public/',import.meta.url)
 const types={'.wasm':'application/wasm','.html':'text/html; charset=utf-8','.png':'image/png','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.ttf':'font/ttf','.glb':'model/gltf-binary','.txt':'text/plain; charset=utf-8','.xml':'application/xml'}
 const files=new Map()
@@ -18,7 +19,12 @@ export function serve(req,res){
  const pathname=req.url.split('?')[0]
  const file=files.get(pathname==='/'?'/index.html':pathname)
  if(!file)return false
- const {bytes,tag,type,gz}=file
+ let {bytes,tag,type,gz}=file
+ if(!moved&&hostname(req)===legacy&&(/\.html$/.test(pathname)||['/','/sitemap.xml','/robots.txt'].includes(pathname))){
+  bytes=Buffer.from(bytes.toString().replaceAll(primary,legacy))
+  tag=tag.replace('W/"','W/"legacy-')
+  gz=null
+ }
  const encoded=gz&&/\bgzip\b/.test(req.headers['accept-encoding']||'')
  const body=encoded?gz:bytes
  res.setHeader('Content-Type',type)
@@ -26,7 +32,7 @@ export function serve(req,res){
  res.setHeader('Cache-Control',pathname.startsWith('/assets/')?'public,max-age=3600':'no-cache')
  res.setHeader('ETag',tag)
  res.setHeader('Vary','Accept-Encoding')
- if(req.headers.host?.split(':')[0]!=='btg03.ru')res.setHeader('X-Robots-Tag','noindex')
+ if(![primary,legacy].includes(hostname(req)))res.setHeader('X-Robots-Tag','noindex')
  if(req.headers['if-none-match']===tag){res.writeHead(304);res.end();return true}
  if(encoded)res.setHeader('Content-Encoding','gzip')
  res.setHeader('Content-Length',body.length)

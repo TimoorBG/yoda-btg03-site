@@ -1,4 +1,5 @@
 import {randomBytes,randomInt,createHmac} from 'node:crypto'
+import {moved,primary,legacy} from './domains.mjs'
 export function team(api,owner,bot,token,issue){
  const codes=new Map(),pending=new Map()
  const button=(text,callback_data)=>({text,callback_data})
@@ -63,7 +64,7 @@ export function team(api,owner,bot,token,issue){
   const action=q?.data||text
   if(issue&&(action==='/site'||action==='site')){
    if(!q&&m.date&&Date.now()/1000-m.date>120)return
-   return say(owner,'Вход в управление сайтом Yoda\nОдноразовый код на 5 минут\n'+issue()+'\nВведите его только на btg03.ru/admin. Никому не передавайте код.',[[{text:'Открыть админку',url:'https://btg03.ru/admin'}]])
+   return say(owner,'Вход в управление сайтом Yoda\nОдноразовый код на 5 минут\n'+issue()+'\nВведите его только на '+(moved?primary:legacy)+'/admin. Никому не передавайте код.',[[{text:'Открыть админку',url:'https://'+(moved?primary:legacy)+'/admin'}]])
   }
   if(['home','/start','/admin','/menu'].includes(action)){
    pending.clear()

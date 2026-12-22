@@ -133,7 +133,7 @@ $('leave').onclick=async()=>{if(dirty&&!confirm('Выйти без сохран�
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
 for(const name of ['save','publish','discard','restore'])$(name).onclick=async()=>{
  if(busy)return
- if(name==='publish'&&!confirm('Сохранить и опубликовать весь черновик на btg03.ru?'))return
+ if(name==='publish'&&!confirm('Сохранить и опубликовать весь черновик на '+location.hostname+'?'))return
  if((name==='discard'||name==='restore')&&!confirm('Заменить текущий черновик? Опубликованный сайт пока не изменится.'))return
  busy=true;$('panel').inert=true;note('Сохраняем…')
  try{

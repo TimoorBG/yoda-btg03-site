@@ -1,5 +1,6 @@
 import {randomBytes} from 'node:crypto'
 import {readFileSync} from 'node:fs'
+import {allowedOrigin} from './domains.mjs'
 import {store} from './storage.mjs'
 import {publish} from './static.mjs'
 const schema=JSON.parse(readFileSync(new URL('./edit-schema.json',import.meta.url)))
@@ -39,7 +40,7 @@ export function validate(data){
  check(out.services.length<=100&&out.products.length<=100)
  return out
 }
-export function manager(storage=store(),origin='https://btg03.ru'){
+export function manager(storage=store(),origin='https://yoda-medvedkovo.ru'){
  const sessions=new Map()
  let code,until=0,tries=0,live=validate({}),draft=validate({}),previous=null,rev=rnd(),ready=false,busy=false
  const path='catalog/state.json'
@@ -78,7 +79,7 @@ export function manager(storage=store(),origin='https://btg03.ru'){
   if(req.method==='GET'&&['/admin','/admin/'].includes(route)){
    res.writeHead(200,{'Content-Type':'text/html;charset=utf-8'});return res.end(html)
   }
-  if(req.method!=='GET'&&(req.method!=='POST'||req.headers.origin!==origin||req.headers['content-type']!=='application/json'))return send(403,{})
+  if(req.method!=='GET'&&(req.method!=='POST'||req.headers.origin!==allowedOrigin(req,origin)||req.headers['content-type']!=='application/json'))return send(403,{})
   const sid=req.headers.cookie?.match(/(?:^|; *)__Host-yoda=([a-f0-9]{48})(?:;|$)/)?.[1]
   for(const [key,end] of sessions)if(Date.now()>=end)sessions.delete(key)
   const cookie=(id,age)=>res.setHeader('Set-Cookie','__Host-yoda='+id+'; Path=/; Max-Age='+age+'; Secure; HttpOnly; SameSite=Strict')

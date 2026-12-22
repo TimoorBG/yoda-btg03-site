@@ -148,10 +148,10 @@
     for(const deal of document.querySelectorAll('[data-end]'))if(Date.now()<Date.parse(deal.dataset.end+'T23:59:59.999+03:00')){deal.hidden=false;deal.nextElementSibling.hidden=true}
     dock.setAttribute('onclick',data.action)
     document.title=data.title
-    if(data.graph)document.querySelector('script[type="application/ld+json"]').textContent=data.graph
+    if(data.graph)document.querySelector('script[type="application/ld+json"]').textContent=data.graph.replaceAll("https://yoda-medvedkovo.ru",new URL(document.querySelector('link[rel=canonical]').href).origin)
     window.dispatchEvent(new Event('yoda-page'))
     document.querySelector('meta[name=description]').content=data.desc
-    document.querySelector('link[rel=canonical]').href='https://btg03.ru'+(url.pathname==='/index.html'?'/':url.pathname)
+    document.querySelector('link[rel=canonical]').href=new URL(document.querySelector('link[rel=canonical]').href).origin+(url.pathname==='/index.html'?'/':url.pathname)
     for(const link of bar.querySelectorAll('a')){
      if(link.pathname===url.pathname&&!link.hash&&!link.classList.contains('brand'))link.setAttribute('aria-current','page')
      else link.removeAttribute('aria-current')

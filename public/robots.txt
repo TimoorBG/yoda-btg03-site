@@ -1,3 +1,3 @@
 User-agent: *
 Allow: /
-Sitemap: https://btg03.ru/sitemap.xml
+Sitemap: https://yoda-medvedkovo.ru/sitemap.xml
