@@ -21,7 +21,7 @@ fs.writeFileSync(table,'static PAGES:&[Page]=&['+pages.sort().join(',')+'];')
 const wasm=path.join(dst,'sections.wasm')
 cp.execFileSync('rustc',['--edition=2021','--crate-type=cdylib','--target','wasm32-unknown-unknown','-C','opt-level=z','-C','panic=abort','-C','strip=symbols','-C','lto=yes',path.join(__dirname,'router.rs'),'-o',wasm],{env:{...process.env,YODA_PAGES:table}})
 const ver=crypto.createHash('sha256')
-for(const f of ['sections.wasm','nav.js','glass.css','teardown.js'])ver.update(fs.readFileSync(path.join(dst,f)))
+for(const f of ['sections.wasm','nav.js','glass.css','teardown.js','engine.js'])ver.update(fs.readFileSync(path.join(dst,f)))
 const version=ver.digest('hex').slice(0,12)
 for(const file of fs.readdirSync(pub).filter(f=>f.endsWith('.html'))){
  const p=path.join(pub,file)
