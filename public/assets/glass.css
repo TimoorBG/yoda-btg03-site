@@ -1,4 +1,4 @@
-@font-face{font-family:Manrope;src:url(manrope.ttf) format('truetype');font-weight:200 900;font-display:swap}
+@font-face{font-family:Manrope;src:url(manrope.woff2) format('woff2');font-weight:200 900;font-display:swap}
 :root{--surface:var(--sand);--edge:rgba(255,244,225,.82);--wrap:min(90vw,1220px);scroll-padding-top:146px}
 body{margin:0;background:var(--sand);font-family:Manrope,Arial,sans-serif;color:var(--ink);padding:16px 0 110px;isolation:isolate}
 body:before{display:none;content:'';position:absolute;inset:0 0 auto;z-index:-1;height:1000px;pointer-events:none}
@@ -95,8 +95,8 @@ main{overflow-x:clip}
 #mechanism .scenehead{z-index:3}
 #mechanism .toggle{min-height:44px;min-width:94px;cursor:pointer;touch-action:manipulation;background:#0d2344;color:#fae6d3}
 #mechanism:not([data-state=ready]) canvas{visibility:hidden}
-#mechanism[data-assembly=open] .poster{background-image:url(open.png)}
-#mechanism[data-assembly=closed] .poster{background-image:url(closed.png);transform:rotate(-6deg) scale(1.04)}
+#mechanism[data-assembly=open] .poster{background-image:url(open.webp)}
+#mechanism[data-assembly=closed] .poster{background-image:url(closed.webp);transform:rotate(-6deg) scale(1.04)}
 
 #box{padding:clamp(16px,5vw,26px);max-height:92dvh}
 #requestMode{display:flex;padding:4px;background:#0d234419;border:1px solid #0d234425;border-radius:28px;margin:10px 0}

@@ -1,6 +1,6 @@
 import {redirect,checkPrimary,allowedOrigin} from './domains.mjs'
 import {manager} from './manager.mjs'
-import {serve} from './static.mjs'
+import {serve,servePageKnown} from './static.mjs'
 import {team} from './team.mjs'
 import {setDefaultResultOrder} from 'node:dns'
 setDefaultResultOrder('ipv4first')
@@ -11,6 +11,11 @@ export function server(deliver,origin='https://yoda-medvedkovo.ru',ready=()=>tru
  const limits=new Map()
  return createServer(async(req,res)=>{
   if(redirect(req,res))return
+  if(/^\/(admin|callback|health)(?:[/?]|$)/.test(req.url))res.setHeader('X-Robots-Tag','noindex')
+  if(req.method==='GET'&&req.url!=='/health'&&!req.url.startsWith('/admin')&&req.headers.accept?.includes('text/html')&&req.url!=='/callback'&&!servePageKnown(req.url)){
+   res.writeHead(404,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex'})
+   return res.end('<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Страница не найдена | Yoda</title><body style="background:#dec1a5;color:#0d2344;font:18px system-ui;padding:8vw"><header>YODA · Медведково</header><h1>404 — Страница не найдена</h1><a style="color:inherit" href="/">Вернуться на главную →</a></body></html>')
+  }
   const expected=allowedOrigin(req,origin)
   if(admin&&/^\/admin(?:[/?]|$)/.test(req.url))return admin.handle(req,res).catch(()=>{res.statusCode=500;res.end()})
   const reply=code=>{res.writeHead(code,{'Access-Control-Allow-Origin':expected,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'});res.end()}

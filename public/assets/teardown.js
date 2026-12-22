@@ -3717,5 +3717,15 @@ try{
 }
 new IntersectionObserver(entries=>{seen=entries[0].isIntersecting;scene?.setActive(seen&&!document.hidden)}).observe(stage)
 document.addEventListener('visibilitychange',()=>scene?.setActive(seen&&!document.hidden))
-load()
+let requested=false
+function activate(){
+ if(requested)return
+ requested=true
+ stage.dataset.state='loading'
+ status.textContent='Загрузка 3D…'
+ load()
+}
+stage.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')activate()})
+for(const event of ['pointerdown','focusin','click'])stage.addEventListener(event,activate,{once:true})
+
 })();

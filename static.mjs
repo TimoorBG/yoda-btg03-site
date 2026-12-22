@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto'
 import {gzipSync} from 'node:zlib'
 import {primary,legacy,moved,hostname} from './domains.mjs'
 const root=new URL('./public/',import.meta.url)
-const types={'.wasm':'application/wasm','.html':'text/html; charset=utf-8','.png':'image/png','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.ttf':'font/ttf','.glb':'model/gltf-binary','.txt':'text/plain; charset=utf-8','.xml':'application/xml'}
+const types={'.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2','.wasm':'application/wasm','.html':'text/html; charset=utf-8','.png':'image/png','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.ttf':'font/ttf','.glb':'model/gltf-binary','.txt':'text/plain; charset=utf-8','.xml':'application/xml'}
 const files=new Map()
 const verification='yandex_1d08a38e3164f3a7.html'
 for(const path of [...readdirSync(root,{recursive:true}),verification]){
@@ -13,8 +13,9 @@ for(const path of [...readdirSync(root,{recursive:true}),verification]){
  const key='/'+path.replaceAll('\\','/')
  const bytes=readFileSync(new URL(path===verification?'../'+path:key.slice(1),root))
  const tag='W/"'+createHash('sha256').update(bytes).digest('hex').slice(0,24)+'"'
- files.set(key,{bytes,tag,type:types[ext],gz:['.wasm','.html','.css','.js','.txt','.xml'].includes(ext)?gzipSync(bytes):null})
+ files.set(key,{bytes,tag,type:types[ext],gz:['.glb','.wasm','.html','.css','.js','.txt','.xml'].includes(ext)?gzipSync(bytes):null})
 }
+export const servePageKnown=url=>{const path=url.split('?')[0];return path==='/'||files.has(path)}
 export function serve(req,res){
  const pathname=req.url.split('?')[0]
  const file=files.get(pathname==='/'?'/index.html':pathname)

@@ -152,6 +152,10 @@
     window.dispatchEvent(new Event('yoda-page'))
     document.querySelector('meta[name=description]').content=data.desc
     document.querySelector('link[rel=canonical]').href=new URL(document.querySelector('link[rel=canonical]').href).origin+(url.pathname==='/index.html'?'/':url.pathname)
+    for(const [key,value] of Object.entries({title:data.title,description:data.desc,url:document.querySelector('link[rel=canonical]').href})){
+     const meta=document.querySelector('meta[property="og:'+key+'"]')
+     if(meta)meta.content=value
+    }
     for(const link of bar.querySelectorAll('a')){
      if(link.pathname===url.pathname&&!link.hash&&!link.classList.contains('brand'))link.setAttribute('aria-current','page')
      else link.removeAttribute('aria-current')

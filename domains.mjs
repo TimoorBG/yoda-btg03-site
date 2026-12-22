@@ -6,6 +6,11 @@ export let moved=false
 export function redirect(req,res,enabled=moved){
  const host=hostname(req),path=req.url.split('?')[0]
  if(!['GET','HEAD'].includes(req.method)||!req.url.startsWith('/'))return false
+ if(host===primary&&path==='/index.html'){
+  res.writeHead(301,{Location:origin+'/'+req.url.slice(path.length)})
+  res.end()
+  return true
+ }
  if(host!=='www.'+primary&&!(host===legacy&&enabled))return false
  if(host===legacy&&(/^\/yandex_[a-f0-9]+\.html$/.test(path)||path==='/health'||path==='/robots.txt'||path.startsWith('/assets/')||path.startsWith('/admin/')))return false
  const dest=path==='/index.html'?'/'+req.url.slice(path.length):req.url
