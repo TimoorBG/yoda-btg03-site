@@ -28,8 +28,8 @@ export function server(deliver,origin='https://btg03.ru',ready=()=>true){
   }catch{return reply(400)}
   const {phone,type,device,model,detail,consent}=data||{}
   if(consent!==true||![0,1,2].includes(type)||typeof phone!=='string'||!/^\+7\d{10}$/.test(phone)||![device,model,detail].every((x,i)=>typeof x==='string'&&x.length<=[50,100,500][i]&&!/[\x00-\x1f\u202a-\u202e]/.test(x))||!device.trim())return reply(400)
-  const title=['Р РµРјРѕРЅС‚','РЎРєСѓРїРєР°','РџРѕРєСѓРїРєР°'][type]
-  const text=[title+' В· Yoda РњРµРґРІРµРґРєРѕРІРѕ в„–'+randomUUID().slice(0,8),device+' '+model,detail,'РџРµСЂРµР·РІРѕРЅРёС‚СЊ '+phone].filter(Boolean).join('\n')
+  const title=['Ремонт','Скупка','Покупка'][type]
+  const text=[title+' · Yoda Медведково №'+randomUUID().slice(0,8),device+' '+model,detail,'Перезвонить '+phone].filter(Boolean).join('\n')
   try{await deliver(text);reply(204)}catch{reply(502)}
  })
 }
