@@ -188,10 +188,14 @@ body .glassbar .tabs a:hover{color:#803605;background:transparent}
 #mechanism .viewport canvas,#mechanism .poster{filter:drop-shadow(3px 7px 6px #0d234424)}
 #mechanism .scenehead{font-size:12px;top:0;font-weight:600;letter-spacing:0}
 #mechanism .toggle{background:var(--sand);color:var(--ink);border:1px solid #0d234480;border-radius:24px;min-height:44px}
-#mechanism .pieces{background:transparent;border:0;border-block:1px solid #0d234455;border-radius:0;padding:0;gap:0}
-#mechanism .pieces button,#mechanism .pieces button[aria-pressed=true]{border-radius:0;font-weight:650;background:transparent;color:var(--ink);position:relative}
-#mechanism .pieces button[aria-pressed=true]{font-weight:800}
-#mechanism .pieces button[aria-pressed=true]:after{content:"";position:absolute;inset:auto 10% -1px;height:3px;background:var(--clay)}
+#mechanism .part-prompt{width:min(100%,430px);margin:8px 0 3px;text-align:left;font-size:15px;font-weight:750}
+#mechanism .pieces{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(5px,1.8vw,10px);background:none;border:0;padding:0}
+#mechanism .pieces button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:70px;padding:8px 1px;border-radius:16px;border:1px solid #0d234475;background:#efd6bd;color:var(--ink);font-weight:750;cursor:pointer;transition:background-color .16s,color .16s,scale .14s,border-color .16s}
+#mechanism .pieces button svg{width:23px;height:23px;flex-shrink:0}
+@media(hover:hover){#mechanism .pieces button:hover{background:#f9e6d4;border-color:#a64b0b}}
+#mechanism .pieces button:is(:active,.touching){background:#e8b78f;border-color:#a64b0b;scale:.955}
+#mechanism .pieces button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#f9e6d4}
+#mechanism .pieces button[aria-pressed=true] svg{color:#ffb77c}
 #mechanism .explain{font-size:13px;font-weight:500;line-height:1.45}
 body .btn,body button,body .orderNow,body .callNow,#box button,#box a.btn,#requestMode,#requestMode button{border-radius:40px}
 #box input,#box select{border-radius:15px}
