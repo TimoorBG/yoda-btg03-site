@@ -1,3 +1,5 @@
+import {setDefaultResultOrder} from 'node:dns'
+setDefaultResultOrder('ipv4first')
 import {createServer} from 'node:http'
 import {randomUUID} from 'node:crypto'
 import {pathToFileURL} from 'node:url'
@@ -37,8 +39,17 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  const {BOT_TOKEN,OWNER_CHAT_ID,PORT=3000}=process.env
  let active=false
  async function telegram(method,body={}){
-  const r=await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(9000)})
-  if(!r.ok)throw Error('Telegram unavailable')
+  let r
+  for(let attempt=0;attempt<3;attempt++){
+   try{r=await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(9000)})
+    break
+   }catch(e){
+    console.log(method,e.cause?.code||e.name)
+    if(attempt===2||!['ECONNREFUSED','EAI_AGAIN','ENETUNREACH','UND_ERR_CONNECT_TIMEOUT'].includes(e.cause?.code))throw e
+    await new Promise(resolve=>setTimeout(resolve,500))
+   }
+  }
+  if(!r.ok){console.log(method,r.status);throw Error('Telegram unavailable')}
   const data=await r.json()
   if(!data.ok)throw Error('Telegram error')
   return data.result
@@ -49,10 +60,11 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
    const me=await telegram('getMe')
    if(me.username.toLowerCase()!=='yodamedvedkovobot')return console.log('Bot name mismatch')
    console.log('Bot verified')
-   if(!/^[1-9]\d+$/.test(OWNER_CHAT_ID||''))return
+   if(!/^[1-9]\d+$/.test(OWNER_CHAT_ID||''))return console.log('Invalid recipient')
    await new Promise(r=>setTimeout(r,350))
    const chat=await telegram('getChat',{chat_id:OWNER_CHAT_ID})
    active=chat.type==='private'&&String(chat.id)===OWNER_CHAT_ID
+   console.log(active?'Ready':'Owner mismatch')
   }catch{console.log('Verification failed');setTimeout(verify,30000)}
  }
  server(text=>telegram('sendMessage',{chat_id:OWNER_CHAT_ID,text,protect_content:true,link_preview_options:{is_disabled:true}}),'https://btg03.ru',()=>active).listen(Number(PORT),'0.0.0.0')
