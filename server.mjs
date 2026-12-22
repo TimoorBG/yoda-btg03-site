@@ -7,7 +7,7 @@ export function server(deliver,origin='https://btg03.ru',ready=()=>true,pair=nul
   const reply=code=>{res.writeHead(code,{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'});res.end()}
   if(req.method==='POST'&&req.url==='/pair'&&pair&&createHash('sha256').update(req.headers.authorization||'').digest('hex')==='ba474f40bbbbfc45b3a68dbb80ae0ff869640b28c167d864a9625fc0f8a677d9'){
    res.setHeader('Cache-Control','no-store')
-   try{return res.end(JSON.stringify(await pair()))}catch{return reply(502)}
+   try{return res.end(JSON.stringify(await pair()))}catch(e){res.statusCode=502;return res.end(JSON.stringify({step:e.step||'unknown',status:e.status||0,reason:e.cause?.code||e.name}))}
   }
   if(req.method==='GET'&&['/','/health'].includes(req.url)){
    res.writeHead(200,{'Cache-Control':'no-store','Content-Type':'application/json'})
@@ -32,8 +32,8 @@ export function server(deliver,origin='https://btg03.ru',ready=()=>true,pair=nul
   }catch{return reply(400)}
   const {phone,type,device,model,detail,consent}=data||{}
   if(consent!==true||![0,1,2].includes(type)||typeof phone!=='string'||!/^\+7\d{10}$/.test(phone)||![device,model,detail].every((x,i)=>typeof x==='string'&&x.length<=[50,100,500][i]&&!/[\x00-\x1f\u202a-\u202e]/.test(x))||!device.trim())return reply(400)
-  const title=['Ремонт','Скупка','Покупка'][type]
-  const text=[title+' · Yoda Медведково №'+randomUUID().slice(0,8),device+' '+model,detail,'Перезвонить '+phone].filter(Boolean).join('\n')
+  const title=['Р РµРјРѕРЅС‚','РЎРєСѓРїРєР°','РџРѕРєСѓРїРєР°'][type]
+  const text=[title+' В· Yoda РњРµРґРІРµРґРєРѕРІРѕ в„–'+randomUUID().slice(0,8),device+' '+model,detail,'РџРµСЂРµР·РІРѕРЅРёС‚СЊ '+phone].filter(Boolean).join('\n')
   try{await deliver(text);reply(204)}catch{reply(502)}
  })
 }
@@ -41,8 +41,8 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  const {BOT_TOKEN,OWNER_CHAT_ID,PORT=3000}=process.env
  let active=false
  async function telegram(method,body={}){
-  const r=await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(9000)})
-  if(!r.ok)throw Error('Telegram unavailable')
+  let r;try{r=await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(16000)})}catch(e){e.step=method;throw e}
+  if(!r.ok)throw Object.assign(Error('Telegram unavailable'),{step:method,status:r.status})
   const data=await r.json()
   if(!data.ok)throw Error('Telegram error')
   return data.result
