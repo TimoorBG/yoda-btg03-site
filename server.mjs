@@ -1,3 +1,4 @@
+import {serve} from './static.mjs'
 import {team} from './team.mjs'
 import {setDefaultResultOrder} from 'node:dns'
 setDefaultResultOrder('ipv4first')
@@ -8,7 +9,8 @@ export function server(deliver,origin='https://btg03.ru',ready=()=>true){
  const limits=new Map()
  return createServer(async(req,res)=>{
   const reply=code=>{res.writeHead(code,{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'});res.end()}
-  if(req.method==='GET'&&['/','/health'].includes(req.url)){
+  if((req.method==='GET'||req.method==='HEAD')&&serve(req,res))return
+  if(req.method==='GET'&&req.url==='/health'){
    res.writeHead(200,{'Cache-Control':'no-store','Content-Type':'application/json'})
    return res.end(JSON.stringify({ready:ready()}))
   }
