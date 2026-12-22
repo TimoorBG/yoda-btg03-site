@@ -11,7 +11,7 @@ for(const file of fs.readdirSync(pub).filter(f=>f.endsWith('.html'))){
  const action=html.split('<aside class="actiondock"')[1].match(/onclick="([^"]+)"/)[1]
  const credit=html.match(/<small class="credit">.*?<\/small>/s)?.[0]||''
  const tab=[...header.split('class="tabs"')[1].matchAll(/<a [^>]+>/g)].findIndex(m=>m[0].includes('aria-current'))
- const data=JSON.stringify({title,desc,body,action,credit})
+ const data=JSON.stringify({title,desc,body,action,credit,graph:html.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]})
  const key=file==='index.html'?'/':'/'+file
  fs.writeFileSync(path.join(tmp,file),data)
  pages.push('Page{path:b"'+key+'",data:include_bytes!("'+file+'"),tab:'+tab+'}')
