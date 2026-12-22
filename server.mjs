@@ -1,0 +1,59 @@
+import {createServer} from 'node:http'
+import {randomUUID} from 'node:crypto'
+import {pathToFileURL} from 'node:url'
+export function server(deliver,origin='https://btg03.ru',ready=()=>true){
+ const limits=new Map()
+ return createServer(async(req,res)=>{
+  const reply=code=>{res.writeHead(code,{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store'});res.end()}
+  if(req.method==='GET'&&['/','/health'].includes(req.url)){
+   res.writeHead(200,{'Cache-Control':'no-store','Content-Type':'application/json'})
+   return res.end(JSON.stringify({ready:ready()}))
+  }
+  if(req.url!='/callback')return reply(404)
+  if(req.headers.origin!==origin)return reply(403)
+  if(req.method==='OPTIONS')return reply(204)
+  if(req.method!=='POST'||req.headers['content-type']!=='application/json')return reply(400)
+  if(!ready())return reply(503)
+  const now=Date.now(),ip=req.socket.remoteAddress
+  for(const [k,v] of limits)if(v.until<now)limits.delete(k)
+  const rate=limits.get(ip)||{count:0,until:now+60000}
+  limits.set(ip,rate)
+  if(++rate.count>30)return reply(429)
+  let data
+  try{
+   let body=''
+   req.setEncoding('utf8')
+   for await(const part of req){body+=part;if(body.length>3000)return reply(413)}
+   data=JSON.parse(body)
+  }catch{return reply(400)}
+  const {phone,type,device,model,detail,consent}=data||{}
+  if(consent!==true||![0,1,2].includes(type)||typeof phone!=='string'||!/^\+7\d{10}$/.test(phone)||![device,model,detail].every((x,i)=>typeof x==='string'&&x.length<=[50,100,500][i]&&!/[\x00-\x1f\u202a-\u202e]/.test(x))||!device.trim())return reply(400)
+  const title=['Ремонт','Скупка','Покупка'][type]
+  const text=[title+' · Yoda Медведково №'+randomUUID().slice(0,8),device+' '+model,detail,'Перезвонить '+phone].filter(Boolean).join('\n')
+  try{await deliver(text);reply(204)}catch{reply(502)}
+ })
+}
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
+ const {BOT_TOKEN,OWNER_CHAT_ID,PORT=3000}=process.env
+ let active=false
+ async function telegram(method,body={}){
+  const r=await fetch('https://api.telegram.org/bot'+BOT_TOKEN+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(9000)})
+  if(!r.ok)throw Error('Telegram unavailable')
+  const data=await r.json()
+  if(!data.ok)throw Error('Telegram error')
+  return data.result
+ }
+ async function verify(){
+  if(!BOT_TOKEN)return
+  try{
+   const me=await telegram('getMe')
+   if(me.username.toLowerCase()!=='yodamedvedkovobot')return console.log('Bot name mismatch')
+   console.log('Bot verified')
+   if(!/^[1-9]\d+$/.test(OWNER_CHAT_ID||''))return
+   const chat=await telegram('getChat',{chat_id:OWNER_CHAT_ID})
+   active=chat.type==='private'&&String(chat.id)===OWNER_CHAT_ID
+  }catch{console.log('Verification failed');setTimeout(verify,60000)}
+ }
+ server(text=>telegram('sendMessage',{chat_id:OWNER_CHAT_ID,text,protect_content:true,link_preview_options:{is_disabled:true}}),'https://btg03.ru',()=>active).listen(Number(PORT),'0.0.0.0')
+ verify()
+}
