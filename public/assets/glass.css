@@ -111,3 +111,58 @@ main{overflow-x:clip}
 .glassbar .tab-indicator~a[aria-current]{background:transparent}
 h1[tabindex="-1"]:focus{outline:none}
 @media(prefers-reduced-motion:reduce){.glassbar .tabs .tab-indicator,.glassbar .tabs a{transition:none}}
+
+/* Independent screens move beneath the persistent navigation. */
+.route-pane{display:flow-root;position:relative;overflow-anchor:none}
+.route-exit{position:fixed;inset:0;pointer-events:none;overflow:clip;z-index:3;contain:strict}
+.route-exit .route-pane{position:absolute;width:100%;left:0}
+html{scrollbar-gutter:stable;-webkit-tap-highlight-color:transparent}
+:where(a,button,summary,label,input,select,.viewport){-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+:where(.glassbar,.actiondock,button,.btn,.kinds a,summary,.viewport){user-select:none;-webkit-user-select:none}
+a:focus:not(:focus-visible),button:focus:not(:focus-visible),summary:focus:not(:focus-visible){outline:none}
+:is(a,button,summary,input,select):focus-visible{outline:3px solid #9a4105;outline-offset:3px}
+#box :is(input,select):focus{outline:2px solid #ac4f0e;outline-offset:1px}
+.touch-light{pointer-events:none;position:fixed;z-index:1000;mix-blend-mode:normal}
+:where(.kinds a,.tabs a,.btn,button,.callNow,.orderNow,summary,.tiles a){transition:scale .18s ease-out}
+button:active,.pair a:active{transform:none}
+:is(.kinds a,.tabs a,.btn,button,.callNow,.orderNow,summary,.tiles a).touching{scale:.963;transition:scale 75ms ease-out}
+:is(.btn,button,summary,.kinds a,.tabs a):active{background-color:#cc61171a}
+#more[open] div{animation:menu-in .19s ease-out;transform-origin:top right}
+@keyframes menu-in{from{opacity:0;transform:translateY(-5px) scale(.97)}to{opacity:1;transform:none}}
+@media(hover:none){
+ body button:hover,body .btn:hover{filter:none;box-shadow:none}
+ body .kinds a:hover{transform:none;border-color:#0d234430}
+ .glassbar .tabs a:hover,#more a:hover{background:transparent}
+ body .tiles>a:hover{background:transparent}
+}
+@media(max-width:720px){
+ body{padding-top:120px}
+ body .glassbar,body.scrolled .glassbar{position:fixed;inset:8px 0 auto;padding:5px 8px;transition:background .22s}
+ body .glassbar .topline,body.scrolled .glassbar .topline,body.scrolled .glassbar:has(details[open]) .topline{display:flex;height:48px;padding:0 49px 4px 3px;transition:height .25s cubic-bezier(.25,.7,.25,1),padding .25s}
+ body.scrolled .glassbar .topline,body.scrolled .glassbar:has(details[open]) .topline{height:0;padding-bottom:0}
+ body .glassbar .topline>:is(.brand,.visit){display:flex;transition:opacity .15s,translate .22s}
+ body.scrolled .glassbar .topline>:is(.brand,.visit){display:flex;opacity:0;pointer-events:none;translate:0 -8px;visibility:hidden}
+ body .glassbar #more,body.scrolled .glassbar #more{position:absolute;right:6px;top:5px;z-index:4}
+ #more summary{width:44px;height:44px}
+ body .glassbar .tabs,body.scrolled .glassbar .tabs{border-top:0;padding:0 14px 0 0;transition:margin-right .23s}
+ body.scrolled .glassbar .tabs{margin-right:44px}
+ body .glassbar .tabs a,body.scrolled .glassbar .tabs a{min-height:44px;display:inline-flex;align-items:center;padding:0 10px}
+ .glassbar:after,.scrolled .glassbar:after{bottom:17px}
+ .glassbar .tabs .tab-indicator{height:38px!important;margin-top:3px}
+ #mechanism .pieces button,#more a,.actiondock>*{min-height:44px}
+ #box .row button{min-width:44px;min-height:44px}
+ #box[open]{width:min(97vw,480px);margin:auto auto max(6px,env(safe-area-inset-bottom));max-height:93dvh;overscroll-behavior:contain;animation:sheet-in .28s cubic-bezier(.22,.75,.22,1)}
+ #box::backdrop{background:#0d23444d;backdrop-filter:blur(4px)}
+ @keyframes sheet-in{from{opacity:.3;transform:translateY(60px)}to{opacity:1;transform:none}}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+ .touching{scale:1!important;filter:brightness(.93)!important}
+}
+.route-window{overflow-x:clip;display:flow-root;max-width:100%}
+#box #agreeCall{accent-color:#a8460b}
+#box a[href="privacy.html"]{text-decoration:underline;text-underline-offset:2px}
+#box button.main{width:100%;margin-top:14px}
+#box #summary{overflow-wrap:anywhere}
+#box [type=tel]{font-variant-numeric:tabular-nums}
+@media(max-width:720px){body #box[open]{width:min(95vw,480px);max-width:95vw;padding:18px;border-radius:26px}#box label{margin-block:10px}#box label input,#box label select{padding-block:11px}}

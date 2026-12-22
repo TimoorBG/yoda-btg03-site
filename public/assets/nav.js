@@ -2,6 +2,35 @@
  const bar=document.querySelector('.glassbar'),tabs=bar.querySelector('.tabs'),more=bar.querySelector('#more')
  const footer=document.querySelector('footer'),dock=document.querySelector('.actiondock .orderNow')
  const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ // Keep browser focus rings for keyboard users, and give touch a local response.
+ const pressable='a[href],button:not(:disabled),summary,#mechanism .viewport'
+ let pressed
+ function release(){
+  if(!pressed)return
+  const {el,light}=pressed
+  pressed=null
+  el.classList.remove('touching')
+  if(light)light.animate([{opacity:1},{opacity:0}],{duration:210}).finished.then(()=>light.remove(),()=>light.remove())
+ }
+ document.addEventListener('pointerdown',e=>{
+  release()
+  const el=e.target.closest(pressable)
+  if(!el||e.button!==0||!e.isPrimary)return
+  const r=el.getBoundingClientRect()
+  el.classList.add('touching')
+  pressed={el}
+  if(!el.animate||reduced.matches||el.matches('.viewport'))return
+  const light=document.createElement('span')
+  light.className='touch-light'
+  light.setAttribute('aria-hidden','true')
+  const container=el.closest('dialog')||document.body
+  const pos={left:0,top:0}
+  Object.assign(light.style,{left:r.left-pos.left+'px',top:r.top-pos.top+'px',width:r.width+'px',height:r.height+'px',borderRadius:getComputedStyle(el).borderRadius,background:'radial-gradient(circle at '+(e.clientX-r.left)+'px '+(e.clientY-r.top)+'px,#fff2d990,transparent 65%),#cc611726'})
+  container.append(light)
+  pressed.light=light
+ },{passive:true})
+ for(const event of ['pointerup','pointercancel','dragstart','scroll'])document.addEventListener(event,release,{capture:true,passive:true})
+ window.addEventListener('blur',release)
  const version=new URL(document.currentScript.src).search
  let finish=document.querySelector('.finish'),stage=document.querySelector('#mechanism')
  let modelStarted=!!stage
@@ -52,6 +81,15 @@
   const r=(await WebAssembly.instantiate(await response.arrayBuffer())).instance.exports
   let id=lookup(r,location.pathname)
   if(id<0)return
+  let pane=document.createElement('div')
+  pane.className='route-pane'
+  bar.after(pane)
+  while(pane.nextSibling&&pane.nextSibling!==footer)pane.append(pane.nextSibling)
+  const clip=document.createElement('div')
+  clip.className='route-window'
+  pane.before(clip)
+  clip.append(pane)
+  let exit
   const positions=new Map()
   let entry=history.state?.yoda??0
   history.replaceState({yoda:entry},'',location.href)
@@ -61,16 +99,41 @@
   const render=(url,next,back,restore)=>{
    const direction=r.direction(id,next,back)
    const change=next!==id
+   exit?.remove()
+   const animate=change&&!reduced.matches&&!!pane.animate
    if(change){
     const data=JSON.parse(decoder.decode(new Uint8Array(r.memory.buffer,r.content(next),r.size(next))))
     const tpl=document.createElement('template')
     tpl.innerHTML=data.body
     const slot=tpl.content.querySelector('#mechanism')
-    if(slot&&stage)slot.replaceWith(stage)
+    if(slot&&stage){
+     if(animate&&pane.contains(stage)){
+      const hold=stage.cloneNode(true)
+      hold.dataset.state='failure'
+      stage.replaceWith(hold)
+     }
+     slot.replaceWith(stage)
+    }
     else if(slot)stage=slot
     if(document.querySelector('#box').open)document.querySelector('#box').close()
-    while(bar.nextSibling&&bar.nextSibling!==footer)bar.nextSibling.remove()
-    footer.before(tpl.content)
+    const previous=pane
+    const top=previous.getBoundingClientRect().top
+    pane=document.createElement('div')
+    pane.className='route-pane'
+    pane.append(tpl.content)
+    previous.replaceWith(pane)
+    if(animate){
+     const layer=document.createElement('div')
+     layer.className='route-exit'
+     layer.inert=true
+     layer.setAttribute('aria-hidden','true')
+     layer.append(previous)
+     previous.style.top=top+'px'
+     document.body.append(layer)
+     exit=layer
+     const outgoing=layer.animate([{opacity:1,transform:'translate3d(0,0,0)'},{opacity:0,transform:'translate3d('+(-direction*26)+'px,0,0)'}],{duration:205,easing:'cubic-bezier(.36,0,.4,1)',fill:'forwards'})
+     outgoing.finished.then(()=>layer.remove(),()=>layer.remove())
+    }
     footer.querySelector('.credit')?.remove()
     if(data.credit)footer.insertAdjacentHTML('beforeend',data.credit)
     if(slot&&!modelStarted){
@@ -89,11 +152,11 @@
      if(link.pathname===url.pathname&&!link.hash&&!link.classList.contains('brand'))link.setAttribute('aria-current','page')
      else link.removeAttribute('aria-current')
     }
-    finish=document.querySelector('.finish')
+    finish=pane.querySelector('.finish')
     id=next
    }
    more.open=false
-   const target=url.hash&&document.getElementById(decodeURIComponent(url.hash.slice(1)))
+   const target=url.hash&&pane.querySelector('#'+CSS.escape(decodeURIComponent(url.hash.slice(1))))
    const instant={behavior:'instant'}
    window.scrollTo({...instant,top:restore??0})
    updateBar()
@@ -104,14 +167,14 @@
    }
    if(change&&url.pathname.match(/^\/(index\.html)?$/))tabs.scrollTo({left:0,behavior:reduced.matches?'instant':'smooth'})
    align(true)
-   const title=document.querySelector('h1')
+   const title=pane.querySelector('h1')
    if(change&&title&&!target){title.tabIndex=-1;title.focus({preventScroll:true})}
-   if(change&&!reduced.matches){
-    for(let n=bar.nextElementSibling;n&&n!==footer;n=n.nextElementSibling){
-     const box=n.getBoundingClientRect()
-     if(box.bottom<0||box.top>innerHeight)continue
-     n.animate?.([{opacity:.45,translate:(direction*18)+'px 5px'},{opacity:1,translate:'0px 0px'}],{duration:225,easing:'cubic-bezier(.2,.8,.25,1)'})
-    }
+   if(animate){
+    pane.animate([
+     {opacity:0,transform:'translate3d('+(direction*32)+'px,0,0)'},
+     {opacity:0,offset:.12},
+     {opacity:1,transform:'translate3d(0,0,0)'}
+    ],{duration:325,easing:'cubic-bezier(.22,.68,.28,1)'})
    }
    save()
   }
