@@ -106,3 +106,8 @@ main{overflow-x:clip}
 #box input::placeholder{color:#495364}
 #box p{margin:10px 0}
 #requestMode button{-webkit-tap-highlight-color:transparent}#box small{color:#243853;opacity:1}
+.glassbar .tabs .tab-indicator{position:absolute;inset:0 auto auto 0;border-radius:32px;background:var(--ink);pointer-events:none;transition:transform .26s cubic-bezier(.22,.75,.22,1),width .24s,height .24s}
+.glassbar .tabs a{position:relative;transition:color .18s,background .18s}
+.glassbar .tab-indicator~a[aria-current]{background:transparent}
+h1[tabindex="-1"]:focus{outline:none}
+@media(prefers-reduced-motion:reduce){.glassbar .tabs .tab-indicator,.glassbar .tabs a{transition:none}}
