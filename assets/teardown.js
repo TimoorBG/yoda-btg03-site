@@ -3687,16 +3687,24 @@ let scene,opened=true,part='',seen=true
 const motion=matchMedia('(prefers-reduced-motion: reduce)')
 const buttons=Array.from(stage.querySelectorAll('[data-piece]'))
 function update(instant=false){
+ stage.dataset.assembly=opened?'open':'closed'
+ canvas.setAttribute('aria-label',opened?'iPhone 12 в разборе':'iPhone 12 в сборе')
  toggle.textContent=opened?'Собрать':'Разобрать'
  toggle.setAttribute('aria-pressed',String(opened))
  buttons.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.piece===part)))
  const sel=buttons.find(b=>b.dataset.piece===part)
- hint.textContent=sel?sel.dataset.text:opened?'Выберите деталь, чтобы увидеть её в телефоне.':'Нажмите «Разобрать», чтобы увидеть детали.'
+ hint.textContent=sel?sel.dataset.text:opened?'Нажмите на телефон, чтобы собрать его.':'Нажмите «Разобрать», чтобы увидеть детали.'
  if(scene){scene.setHighlight(part,instant);if(scene.isOpen!==opened)scene.open(opened,instant)}
 }
 toggle.onclick=()=>{opened=!opened;part='';update()}
 buttons.forEach(b=>b.onclick=()=>{opened=true;part=part===b.dataset.piece?'':b.dataset.piece;update()})
-function fallback(){stage.dataset.state='failure';status.textContent='Схема';toggle.hidden=true;hint.textContent='Выберите деталь ниже. Для 3D нужен WebGL.'}
+const viewport=stage.querySelector('.viewport')
+viewport.onclick=()=>toggle.click()
+update()
+function fallback(){
+ scene?.setActive(false);scene=null
+ stage.dataset.state='failure';status.textContent='Схема';update()
+}
 async function load(){
 try{
  const response=await fetch('assets/models/iphone12.glb')

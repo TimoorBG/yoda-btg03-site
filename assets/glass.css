@@ -90,3 +90,10 @@ main{overflow-x:clip}
 .find .route p{margin:10px 0 20px;line-height:1.55}
 .find .route a{display:inline-block}
 .visit small,.explain{color:#283b54;opacity:1}
+#mechanism .viewport{pointer-events:auto;cursor:pointer;touch-action:manipulation}
+#mechanism .viewport canvas{pointer-events:none}
+#mechanism .scenehead{z-index:3}
+#mechanism .toggle{min-height:44px;min-width:94px;cursor:pointer;touch-action:manipulation;background:#0d2344;color:#fae6d3}
+#mechanism:not([data-state=ready]) canvas{visibility:hidden}
+#mechanism[data-assembly=open] .poster{background-image:url(open.png)}
+#mechanism[data-assembly=closed] .poster{background-image:url(closed.png);transform:rotate(-6deg) scale(1.04)}
