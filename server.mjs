@@ -1,3 +1,4 @@
+import {team} from './team.mjs'
 import {setDefaultResultOrder} from 'node:dns'
 setDefaultResultOrder('ipv4first')
 import {createServer} from 'node:http'
@@ -37,7 +38,7 @@ export function server(deliver,origin='https://btg03.ru',ready=()=>true){
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  const {BOT_TOKEN,OWNER_CHAT_ID,PORT=3000}=process.env
- let active=false
+ let active=false,staff
  async function telegram(method,body={}){
   let r
   for(let attempt=0;attempt<3;attempt++){
@@ -66,8 +67,12 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
    const chat=await telegram('getChat',{chat_id:OWNER_CHAT_ID})
    active=chat.type==='private'&&String(chat.id)===OWNER_CHAT_ID
    console.log(active?'Ready':'Owner mismatch')
+   if(active){
+    staff=team(telegram,OWNER_CHAT_ID,me.id,BOT_TOKEN)
+    staff.run().catch(()=>console.log('Polling stopped'))
+   }
   }catch{console.log('Verification failed');setTimeout(verify,30000)}
  }
- server(text=>telegram('sendMessage',{chat_id:OWNER_CHAT_ID,text,protect_content:true,link_preview_options:{is_disabled:true}}),'https://btg03.ru',()=>active).listen(Number(PORT),'0.0.0.0')
+ server(text=>staff.deliver(text),'https://btg03.ru',()=>active).listen(Number(PORT),'0.0.0.0')
  verify()
 }
