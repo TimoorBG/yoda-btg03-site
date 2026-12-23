@@ -5,12 +5,14 @@ import {team} from './team.mjs'
 import {setDefaultResultOrder} from 'node:dns'
 setDefaultResultOrder('ipv4first')
 import {createServer} from 'node:http'
-import {randomUUID} from 'node:crypto'
+import {desk} from './desk.mjs'
+import {store} from './storage.mjs'
 import {pathToFileURL} from 'node:url'
-export function server(deliver,origin='https://yoda-medvedkovo.ru',ready=()=>true,admin=null){
+export function server(deliver,origin='https://yoda-medvedkovo.ru',ready=()=>true,admin=null,crm=null){
  const limits=new Map()
  return createServer(async(req,res)=>{
   if(redirect(req,res))return
+  if(crm&&/^\/desk(?:[.\/?]|$)/.test(req.url))return crm.handle(req,res).catch(()=>{res.statusCode=503;res.end()})
   if(/^\/(admin|callback|health)(?:[/?]|$)/.test(req.url))res.setHeader('X-Robots-Tag','noindex')
   if(req.method==='GET'&&req.url!=='/health'&&!req.url.startsWith('/admin')&&req.headers.accept?.includes('text/html')&&req.url!=='/callback'&&!servePageKnown(req.url)){
    res.writeHead(404,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex'})
@@ -22,7 +24,7 @@ export function server(deliver,origin='https://yoda-medvedkovo.ru',ready=()=>tru
   if((req.method==='GET'||req.method==='HEAD')&&serve(req,res))return
   if(req.method==='GET'&&req.url==='/health'){
    res.writeHead(200,{'Cache-Control':'no-store','Content-Type':'application/json'})
-   return res.end(JSON.stringify({ready:ready()}))
+   return res.end(JSON.stringify({ready:ready(),notifications:crm?.notifications?.(),menu:crm?.menuReady?.()}))
   }
   if(req.url!='/callback')return reply(404)
   if(req.headers.origin!==expected)return reply(403)
@@ -43,9 +45,7 @@ export function server(deliver,origin='https://yoda-medvedkovo.ru',ready=()=>tru
   }catch{return reply(400)}
   const {phone,type,device,model,detail,consent}=data||{}
   if(consent!==true||![0,1,2].includes(type)||typeof phone!=='string'||!/^\+7\d{10}$/.test(phone)||![device,model,detail].every((x,i)=>typeof x==='string'&&x.length<=[50,100,500][i]&&!/[\x00-\x1f\u202a-\u202e]/.test(x))||!device.trim())return reply(400)
-  const title=['Ремонт','Скупка','Покупка'][type]
-  const text=[title+' · Yoda Медведково №'+randomUUID().slice(0,8),device+' '+model,detail,'Перезвонить '+phone].filter(Boolean).join('\n')
-  try{await deliver(text);reply(204)}catch{reply(502)}
+  try{await deliver({phone,type,device,model,detail});reply(204)}catch{reply(503)}
  })
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
@@ -84,10 +84,12 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
    console.log(active?'Ready':'Owner mismatch')
    if(active){
     staff=team(telegram,OWNER_CHAT_ID,me.id,BOT_TOKEN,admin.issue)
-    staff.run().catch(()=>console.log('Polling stopped'))
+    staff.run(crm.setMenu).catch(()=>console.log('Polling stopped'))
    }
   }catch{console.log('Verification failed');setTimeout(verify,30000)}
  }
- server(text=>staff.deliver(text),'https://yoda-medvedkovo.ru',()=>active,admin).listen(Number(PORT),'0.0.0.0')
+ const crm=desk(store(),OWNER_CHAT_ID,BOT_TOKEN,()=>staff)
+ crm.start()
+ server(crm.submit,'https://yoda-medvedkovo.ru',()=>crm.ready(),admin,crm).listen(Number(PORT),'0.0.0.0')
  verify()
 }

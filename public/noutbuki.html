@@ -69,7 +69,7 @@ function start(n,i=0){
 ;(()=>{
  const box=document.querySelector('#box'),send=box.querySelector('button.main')
  const panel=document.createElement('div')
- panel.innerHTML='<label>Телефон для обратного звонка<input class="ym-disable-keys" required id="callbackPhone" type="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" maxlength="22"></label><label style="display:flex;align-items:flex-start;gap:10px;font-size:14px"><input class="ym-disable-keys" style="width:20px;height:20px;flex:none;margin:0" type="checkbox" required id="agreeCall"><span>Согласен на обработку номера и сведений о заявке для обратного звонка и их передачу мастерской через Telegram. <a href="privacy.html" target="_blank">Политика обработки данных</a></span></label>'
+ panel.innerHTML='<label>Телефон для обратного звонка<input class="ym-disable-keys" required id="callbackPhone" type="tel" autocomplete="tel" placeholder="+7 (___) ___-__-__" maxlength="22"></label><label style="display:flex;align-items:flex-start;gap:10px;font-size:14px"><input class="ym-disable-keys" style="width:20px;height:20px;flex:none;margin:0" type="checkbox" required id="agreeCall"><span>Согласен на обработку номера и сведений о заявке для рассмотрения заявки и обратного звонка. <a href="privacy.html" target="_blank">Политика обработки данных</a></span></label>'
  send.before(panel)
  box.querySelector('p small').textContent='Оставьте номер, и мастер перезвонит вам.'
  const tel=panel.querySelector('[type=tel]'),agree=panel.querySelector('[type=checkbox]')

@@ -3,7 +3,8 @@ import {moved,primary,legacy} from './domains.mjs'
 export function team(api,owner,bot,token,issue){
  const codes=new Map(),pending=new Map()
  const button=(text,callback_data)=>({text,callback_data})
- const menu=[[button('Редактировать сайт','site')],[button('👥 Сотрудники','list')],[button('➕ Добавить сотрудника','add')],[button('🔄 Проверить доступ','list')]]
+ const app={text:'Заявки',web_app:{url:'https://'+primary+'/desk'}}
+ const menu=[[app],[button('Редактировать сайт','site')],[button('👥 Сотрудники','list')],[button('➕ Добавить сотрудника','add')],[button('🔄 Проверить доступ','list')]]
  const say=(chat_id,text,rows=[])=>api('sendMessage',{chat_id,text,protect_content:true,...(rows.length?{reply_markup:{inline_keyboard:rows}}:{})})
  const admin=(text,rows=menu)=>say(owner,text,rows)
  const name=u=>[u.first_name,u.last_name,u.username?'@'+u.username:''].filter(Boolean).join(' ').replace(/[\p{C}\p{Z}]+/gu,' ').trim().slice(0,55)||'Сотрудник'
@@ -42,7 +43,7 @@ export function team(api,owner,bot,token,issue){
   pending.clear()
   const key=randomBytes(12).toString('hex')
   pending.set(key,{x,remove,until:Date.now()+300000})
-  return admin((remove?'Отключить новые заявки для ':'Разрешить получение новых заявок и телефонов клиентов для ')+label(x)+'?',[[button(remove?'Отключить':'Разрешить','yes:'+key),button('Отмена','home')]])
+  return admin((remove?'Закрыть доступ к заявкам для ':'Разрешить доступ ко всем сохранённым заявкам и телефонам клиентов для ')+label(x)+'?',[[button(remove?'Отключить':'Разрешить','yes:'+key),button('Отмена','home')]])
  }
  async function handle(update){
   const q=update.callback_query,m=q?q.message:update.message,u=q?q.from:m?.from
@@ -51,6 +52,7 @@ export function team(api,owner,bot,token,issue){
   if(m.date&&!q&&Date.now()/1000-m.date>600)return
   if(q)api('answerCallbackQuery',{callback_query_id:q.id}).catch(()=>{})
   prune()
+  if(text==='/orders'&&!q)return say(id,'Yoda · Медведково',[[app]])
   if(id!==owner){
    if(q||!/^\/(start|code)(@YodaMedvedkovobot)?$/i.test(text))return
    let code=[...codes].find(([,v])=>v.id===id)?.[0]
@@ -68,7 +70,7 @@ export function team(api,owner,bot,token,issue){
   }
   if(['home','/start','/admin','/menu'].includes(action)){
    pending.clear()
-   return admin('Yoda Медведково · Управление доступом\nВы всегда получаете заявки. Сотрудникам доступны только новые обращения после вашего подтверждения.')
+   return admin('Yoda Медведково · Управление доступом\nВы всегда получаете заявки. После подтверждения сотрудник видит все сохранённые заявки. Открыть список — /orders.')
   }
   if(action==='add'||action==='/add'){
    pending.clear()
@@ -83,7 +85,7 @@ export function team(api,owner,bot,token,issue){
   if(action==='list'||action==='/staff'){
    pending.clear()
    const {rows}=await roster()
-   return admin(rows.length?'Доступ к новым заявкам есть у вас и сотрудников ниже. Выберите, кого отключить.':'Только вы получаете заявки.',[...rows.map(x=>[button('Отключить · '+label(x),'del:'+x.id)]),[button('Добавить','add'),button('Назад','home')]])
+   return admin(rows.length?'Доступ к заявкам есть у вас и сотрудников ниже. Выберите, кого отключить.':'Только вы получаете заявки.',[...rows.map(x=>[button('Отключить · '+label(x),'del:'+x.id)]),[button('Добавить','add'),button('Назад','home')]])
   }
   if(q&&action?.startsWith('del:')){
    const x=(await roster()).rows.find(x=>x.id===action.slice(4))
@@ -104,7 +106,7 @@ export function team(api,owner,bot,token,issue){
     r.rows.push(x)
    }
    await save(r)
-   return admin((remove?'Доступ закрыт. Ранее полученные сообщения останутся у сотрудника. ':'Доступ к новым заявкам открыт. ')+label(x))
+   return admin((remove?'Доступ закрыт. Ранее полученные сообщения останутся у сотрудника. ':'Доступ к заявкам открыт. ')+label(x))
   }
  }
  async function update(item){
@@ -113,20 +115,23 @@ export function team(api,owner,bot,token,issue){
     await admin(e.message==='pin'?'Не удалось проверить закреплённый список. Рассылка сотрудникам остановлена. Проверьте закрепление списка YODA.':'Действие не подтверждено. Проверьте список сотрудников и повторите попытку.').catch(()=>{})
   }
  }
+ const alert=(chat,id)=>say(chat,'Yoda · Новая заявка №'+id,[[{text:'Открыть заявку',web_app:{url:app.web_app.url+'?id='+id}}]])
  async function copies(text){
   let rows
   try{rows=(await roster()).rows}
   catch{await say(owner,'Не удалось проверить список сотрудников. Эта заявка отправлена только вам.').catch(()=>{});return}
   await Promise.all(rows.map(async x=>{
-   try{await say(x.id,text)}catch{await say(owner,'Доставка сотруднику не подтверждена: '+label(x)).catch(()=>{})}
+   try{await alert(x.id,text)}catch{await say(owner,'Доставка сотруднику не подтверждена: '+label(x)).catch(()=>{})}
   }))
  }
  async function deliver(text){
-  await say(owner,text)
+  if(!Number.isSafeInteger(text))throw Error()
+  await alert(owner,text)
   copies(text).catch(()=>{})
  }
- async function run(){
-  await api('setMyCommands',{scope:{type:'chat',chat_id:owner},commands:[{command:'site',description:'Редактировать сайт'},{command:'admin',description:'Управление сотрудниками'},{command:'staff',description:'Список и отзыв доступа'},{command:'add',description:'Добавить сотрудника'}]}).catch(()=>console.log('Command menu unavailable'))
+ async function run(onMenu=()=>{}){
+  await api('setChatMenuButton',{menu_button:{type:'web_app',...app}}).then(()=>{onMenu();console.log('Desk menu ready')}).catch(()=>console.log('Desk menu unavailable'))
+  await api('setMyCommands',{scope:{type:'chat',chat_id:owner},commands:[{command:'orders',description:'Открыть заявки'},{command:'site',description:'Редактировать сайт'},{command:'admin',description:'Управление сотрудниками'},{command:'staff',description:'Список и отзыв доступа'},{command:'add',description:'Добавить сотрудника'}]}).catch(()=>console.log('Command menu unavailable'))
   const commands=await api('getMyCommands',{scope:{type:'chat',chat_id:owner}}).catch(()=>[])
   if(commands.some(cmd=>cmd.command==='admin'))console.log('Owner commands confirmed')
   let offset=0,first=true
