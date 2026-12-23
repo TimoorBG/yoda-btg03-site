@@ -363,11 +363,11 @@ function start(n,i=0){
 </script><style>
 #yaChoice{position:fixed;inset:auto 12px calc(88px + env(safe-area-inset-bottom));margin:auto;z-index:500;width:min(410px,calc(100% - 24px));box-sizing:border-box;padding:14px;background:#efd6bd;color:#0d2344;border:1px solid #0d234488;border-radius:20px;font:14px/1.45 Manrope,sans-serif;box-shadow:0 6px 22px #0d234420}
 #yaChoice div{display:flex;gap:8px;margin-top:10px}
-#yaChoice button{flex:1;background:#0d2344;color:#f9e6d4;border-radius:14px;min-height:44px;font:inherit}
+#yaChoice button{flex:1;min-width:0;padding:6px 3px;cursor:pointer;background:#0d2344;color:#f9e6d4;border-radius:14px;min-height:44px;font:inherit}
 #yaChoice a,#yaSettings{color:inherit;text-decoration:underline}
 #yaSettings{background:none;border:none;font:inherit;cursor:pointer}
 </style>
-<section hidden id="yaChoice" aria-label="Настройки аналитики">Яндекс Метрика использует cookie и Вебвизор для анализа посещений и записи действий на сайте. <a href="/cookies.html" target="_blank" rel="noopener">Подробнее</a><div><button id="yaNo">Отказаться</button><button id="yaYes">Разрешить</button></div></section>
+<section hidden id="yaChoice" aria-label="Настройки аналитики"><strong>Настройки cookie</strong><br>С вашего согласия Яндекс Метрика использует cookie и Вебвизор для анализа посещений и записи действий. Если отказаться от аналитики, сайт и форма заявки продолжат работать. <a href="/cookies.html" target="_blank" rel="noopener">Подробнее</a><div><button id="yaNo">Только обязательные</button><button id="yaYes">Принять все</button></div></section>
 <script>
 (()=>{
  const key='yoda-analytics-v1',box=document.getElementById('yaChoice')
