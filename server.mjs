@@ -16,7 +16,7 @@ export function server(deliver,origin='https://yoda-medvedkovo.ru',ready=()=>tru
   if(/^\/(admin|callback|health)(?:[/?]|$)/.test(req.url))res.setHeader('X-Robots-Tag','noindex')
   if(req.method==='GET'&&req.url!=='/health'&&!req.url.startsWith('/admin')&&req.headers.accept?.includes('text/html')&&req.url!=='/callback'&&!servePageKnown(req.url)){
    res.writeHead(404,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex'})
-   return res.end('<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>РЎС‚СЂР°РЅРёС†Р° РЅРµ РЅР°Р№РґРµРЅР° | Yoda</title><body style="background:#dec1a5;color:#0d2344;font:18px system-ui;padding:8vw"><header>YODA В· РњРµРґРІРµРґРєРѕРІРѕ</header><h1>404 вЂ” РЎС‚СЂР°РЅРёС†Р° РЅРµ РЅР°Р№РґРµРЅР°</h1><a style="color:inherit" href="/">Р’РµСЂРЅСѓС‚СЊСЃСЏ РЅР° РіР»Р°РІРЅСѓСЋ в†’</a></body></html>')
+   return res.end('<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Страница не найдена | Yoda</title><body style="background:#dec1a5;color:#0d2344;font:18px system-ui;padding:8vw"><header>YODA · Медведково</header><h1>404 — Страница не найдена</h1><a style="color:inherit" href="/">Вернуться на главную →</a></body></html>')
   }
   const expected=allowedOrigin(req,origin)
   if(admin&&/^\/admin(?:[/?]|$)/.test(req.url))return admin.handle(req,res).catch(()=>{res.statusCode=500;res.end()})
@@ -92,20 +92,4 @@ if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  crm.start()
  server(crm.submit,'https://yoda-medvedkovo.ru',()=>crm.ready(),admin,crm).listen(Number(PORT),'0.0.0.0')
  verify()
- setTimeout(async()=>{
-  try{
-   const db=store(),key='diagnostics/one-test-25dec.json'
-   if(!crm.ready()||!staff||await db.get(key))return
-   await db.put(key,{started:true})
-   const origin='https://yoda-medvedkovo.ru'
-   const model='Проверка CRM 25.12'
-   const r=await fetch('http://127.0.0.1:'+PORT+'/callback',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({phone:'+70000000000',device:'ТЕСТ · не звонить',model,detail:'Тест сохранения и уведомления',type:0,consent:true})})
-   console.log('Desk test status',r.status)
-   for(let i=0;i<20;i++){
-    await new Promise(resolve=>setTimeout(resolve,4000))
-    const row=(await db.get('private/requests-v1.json')).rows.find(x=>x.model===model&&x.phone==='+70000000000')
-    if(row&&!row.pending){console.log('Desk test stored and notified',row.id);break}
-   }
-  }catch{console.log('Desk test incomplete')}
- },45000).unref()
 }
