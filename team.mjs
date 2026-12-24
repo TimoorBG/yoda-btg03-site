@@ -115,7 +115,14 @@ export function team(api,owner,bot,token,issue){
     await admin(e.message==='pin'?'Не удалось проверить закреплённый список. Рассылка сотрудникам остановлена. Проверьте закрепление списка YODA.':'Действие не подтверждено. Проверьте список сотрудников и повторите попытку.').catch(()=>{})
   }
  }
- const alert=(chat,id)=>say(chat,'Yoda · Новая заявка №'+id,[[{text:'Открыть заявку',web_app:{url:app.web_app.url+'?id='+id}}]])
+ const alert=async(chat,id)=>{
+  const text='Yoda · Новая заявка №'+id,url=app.web_app.url+'?id='+id
+  const msg=await say(chat,text,[[{text:'Открыть заявку',web_app:{url}}]])
+  const buttons=msg?.reply_markup?.inline_keyboard?.flat()
+  if(msg?.text===text&&String(msg.chat?.id)===String(chat)&&buttons?.length===1&&buttons[0].web_app?.url===url&&buttons[0].text==='Открыть заявку')
+   console.log('Desk notice confirmed',id,chat===owner?'owner':'staff')
+  else console.log('Desk notice response incomplete')
+ }
  async function copies(text){
   let rows
   try{rows=(await roster()).rows}
