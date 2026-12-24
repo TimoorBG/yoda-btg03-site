@@ -12,6 +12,10 @@ export function server(deliver,origin='https://yoda-medvedkovo.ru',ready=()=>tru
  const limits=new Map()
  return createServer(async(req,res)=>{
   if(redirect(req,res))return
+  if(req.url.split('?')[0]==='/kupit-telefon.html'){
+   res.writeHead(410,{'Content-Type':'text/html; charset=utf-8','X-Robots-Tag':'noindex'})
+   return res.end('<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Страница удалена | Yoda</title><body style="background:#dec1a5;color:#0d2344;font:18px system-ui;padding:8vw"><h1>Страница удалена</h1><a href="/">Ремонт техники</a> · <a href="/skupka.html">Скупка</a></body></html>')
+  }
   if(crm&&/^\/desk(?:[.\/?]|$)/.test(req.url))return crm.handle(req,res).catch(()=>{res.statusCode=503;res.end()})
   if(/^\/(admin|callback|health)(?:[/?]|$)/.test(req.url))res.setHeader('X-Robots-Tag','noindex')
   if(req.method==='GET'&&req.url!=='/health'&&!req.url.startsWith('/admin')&&req.headers.accept?.includes('text/html')&&req.url!=='/callback'&&!servePageKnown(req.url)){
