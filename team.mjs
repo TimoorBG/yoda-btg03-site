@@ -66,7 +66,17 @@ export function team(api,owner,bot,token,issue){
   const action=q?.data||text
   if(issue&&(action==='/site'||action==='site')){
    if(!q&&m.date&&Date.now()/1000-m.date>120)return
-   return say(owner,'Вход в управление сайтом Yoda\nОдноразовый код на 5 минут\n'+issue()+'\nВведите его только на '+(moved?primary:legacy)+'/admin. Никому не передавайте код.',[[{text:'Открыть админку',url:'https://'+(moved?primary:legacy)+'/admin'}]])
+   const code=issue(),domain=moved?primary:legacy
+   const prefix='Yoda · Вход в админку\n\n'
+   return api('sendMessage',{
+    chat_id:owner,protect_content:true,
+    text:prefix+code+'\n\nКод действует 5 минут. Скопируйте его и вставьте на '+domain+'/admin. Никому не передавайте код.',
+    entities:[{type:'code',offset:prefix.length,length:code.length}],
+    reply_markup:{inline_keyboard:[
+     [{text:'Скопировать код',copy_text:{text:code}}],
+     [{text:'Открыть админку',url:'https://'+domain+'/admin'}]
+    ]}
+   })
   }
   if(['home','/start','/admin','/menu'].includes(action)){
    pending.clear()
