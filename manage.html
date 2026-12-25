@@ -75,7 +75,8 @@ const select=(values,chosen)=>Object.entries(values).map(([v,n])=>'<option value
 function pageOptions(p){return select(Object.fromEntries(Object.entries(db.pages).map(([id,x])=>[id,x.heading])),p)}
 const field=(label,key,value,max=100,type='text')=>'<label>'+label+'<input data-key="'+key+'" value="'+esc(value)+'" maxlength="'+max+'" type="'+type+'" '+(type==='number'?'min=1 max=9999999 inputmode=numeric':'')+'></label>'
 function renderPrices(){
- const matches=db.rows.filter(([k,n])=>n.toLowerCase().includes(query.trim().toLowerCase()))
+ const normalizePrice=t=>t.toLowerCase().replace(/айфон[а-я]*/g,'iphone').replace(/экран[а-я]*|диспле[а-я]*/g,'экран').replace(/батаре[а-я]*|аккумулятор[а-я]*/g,'аккумулятор').replaceAll('ё','е')
+ const matches=db.rows.filter(([k,n])=>normalizePrice(query.trim()).split(/ +/).every(word=>normalizePrice(n).includes(word)))
  $('prices').innerHTML=matches.map(([id,n])=>'<div class="row" data-id="'+id+'"><span>'+esc(n)+'</span><select aria-label="Вид цены" data-key="mode">'+select({min:'от',exact:'Точно'},d.exact.includes(id)?'exact':'min')+'</select><input aria-label="'+esc(n)+'" data-key="amount" type="number" min="1" max="9999999" inputmode="numeric" placeholder="Цена, ₽" value="'+esc(d[id])+'"></div>').join('')
 }
 function render(){
