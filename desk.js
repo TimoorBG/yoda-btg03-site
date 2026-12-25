@@ -49,7 +49,7 @@ function cards(){
  $('#cards').innerHTML=rows.map(x=>{
   const who=data.people.find(p=>p.id===x.assignee)?.name
   const mine=data.boss||!x.assignee||x.assignee===data.uid
-  let body='<article><div class="line"><strong>№ '+x.id+' · '+types[x.type]+'</strong><small>'+time(x.at)+'</small></div><h2>'+esc(x.device+' '+x.model)+'</h2><p>'+esc(x.detail)+'</p><p>'+labels[x.status]+' · '+esc(who||(x.assignee?'Бывший сотрудник':'Не назначен'))+'</p><a class="call" href="tel:'+esc(x.phone)+'">Позвонить '+esc(x.phone)+'</a>'
+  let body='<article>'+(x.status!==2&&Date.now()-x.at>=90*86400000?'<strong>Проверьте актуальность заявки · 90 дней и более</strong>':'')+'<div class="line"><strong>№ '+x.id+' · '+types[x.type]+'</strong><small>'+time(x.at)+'</small></div><h2>'+esc(x.device+' '+x.model)+'</h2><p>'+esc(x.detail)+'</p><p>'+labels[x.status]+' · '+esc(who||(x.assignee?'Бывший сотрудник':'Не назначен'))+'</p><a class="call" href="tel:'+esc(x.phone)+'">Позвонить '+esc(x.phone)+'</a>'
   if(!focusId)return body+btn('open'+x.id,'Открыть →')+(x.status===0?btn('take'+x.id,'Взять в работу','hot'):'')+'</article>'
   if(mine)body+=x.status===2?btn('reset','Открыть снова'): (x.status===0?btn('take'+x.id,'Взять в работу','hot'):'')+btn('close','Закрыть заявку')
   if(data.boss&&x.status!==2&&!data.warning)body+='<div><select id="person">'+data.people.map(p=>'<option value="'+p.id+'" '+(x.assignee===p.id?'selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select>'+btn('assign','Назначить')+'</div>'

@@ -66,7 +66,7 @@ export function desk(db,owner,token,team){
   if(!ready)fail(503)
   await serial(async()=>{
    const d=await read(),at=Date.now()
-   d.rows.unshift({...fields,id:++d.seq,at,consent:'callback-v2',pending:true,status:0,assignee:'',events:[],rev:0})
+   d.rows.unshift({...fields,id:++d.seq,at,consent:fields.consent||'callback-v2',pending:true,status:0,assignee:'',events:[],rev:0})
    await db.put(path,d)
   })
   void tick()

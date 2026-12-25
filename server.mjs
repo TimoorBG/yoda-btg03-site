@@ -49,7 +49,7 @@ export function server(deliver,origin='https://yoda-medvedkovo.ru',ready=()=>tru
   }catch{return reply(400)}
   const {phone,type,device,model,detail,consent}=data||{}
   if(consent!==true||![0,1,2].includes(type)||typeof phone!=='string'||!/^\+7\d{10}$/.test(phone)||![device,model,detail].every((x,i)=>typeof x==='string'&&x.length<=[50,100,500][i]&&!/[\x00-\x1f\u202a-\u202e]/.test(x))||!device.trim())return reply(400)
-  try{await deliver({phone,type,device,model,detail});reply(204)}catch{reply(503)}
+  try{await deliver({phone,type,device,model,detail,consent:data.version==='callback-v3'?'callback-v3':'callback-v2'});reply(204)}catch{reply(503)}
  })
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
