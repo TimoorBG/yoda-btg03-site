@@ -1,8 +1,13 @@
-import {createHmac,randomUUID,timingSafeEqual} from 'node:crypto'
+import {gzipSync} from "node:zlib"
+import {createHash,createHmac,randomUUID,timingSafeEqual} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {origin} from './domains.mjs'
-const html=readFileSync(new URL('./desk.html',import.meta.url))
+const template=readFileSync(new URL('./desk.html',import.meta.url),'utf8')
 const script=readFileSync(new URL('./desk.js',import.meta.url))
+const source=script.toString().replace(/\r\n?/g,'\n')
+const digest=createHash('sha256').update(source).digest('base64')
+const html=Buffer.from(template.replace('<script src="/desk.js"></script>',()=>'<script>'+source+'</script>'))
+const compressed=gzipSync(html)
 const path='private/requests-v1.json'
 const fail=status=>{throw Object.assign(Error(),{status})}
 function verify(raw,token){
@@ -75,12 +80,20 @@ export function desk(db,owner,token,team){
   res.setHeader('Cache-Control','private, no-store')
   res.setHeader('X-Robots-Tag','noindex, nofollow')
   res.setHeader('Referrer-Policy','no-referrer')
-  res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://web.telegram.org https://*.web.telegram.org")
+  res.setHeader('Content-Security-Policy',"default-src 'none'; script-src 'self' 'sha256-"+digest+"'; style-src 'unsafe-inline'; connect-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self' https://web.telegram.org https://*.web.telegram.org")
   const send=(code,v={})=>{res.writeHead(code,{'Content-Type':'application/json'});res.end(JSON.stringify(v))}
   const route=req.url.split('?')[0]
   if(req.method==='GET'&&['/desk','/desk.js'].includes(route)){
    res.setHeader('Content-Type',route==='/desk'?'text/html; charset=utf-8':'application/javascript; charset=utf-8')
-   return res.end(route==='/desk'?html:script)
+   if(route==='/desk'){
+    res.setHeader('Vary','Accept-Encoding')
+    if((req.headers['accept-encoding']||'').split(',').some(v=>v.trim()==='gzip')){
+     res.setHeader('Content-Encoding','gzip')
+     return res.end(compressed)
+    }
+    return res.end(html)
+   }
+   return res.end(script)
   }
   if(route!=='/desk/api'||req.method!=='POST'||req.headers.origin!==origin||req.headers['content-type']!=='application/json')return send(403)
   try{
@@ -96,7 +109,13 @@ export function desk(db,owner,token,team){
    if(!uid)fail(401)
    const boss=uid===owner
    let people=[{id:owner,name:'Владелец'}],warning=false
-   try{people.push(...(await team().roster()).rows)}catch{if(!boss)fail(403);warning=true}
+   // Only the verified owner can read before the staff membership check.
+   const ownerRead=boss&&(login||b.action==='list')
+   const [roster,snapshot]=await Promise.all([
+    team().roster().catch(()=>{if(!boss)fail(403);warning=true;return {rows:[]}}),
+    ownerRead?serial(read):null
+   ])
+   people.push(...roster.rows)
    const actor=people.find(p=>p.id===uid)
    if(!actor)fail(403)
    let session
@@ -104,7 +123,7 @@ export function desk(db,owner,token,team){
     session=randomUUID()
     sessions.set(session,{uid,until:Date.now()+3600000})
    }
-   const rows=await serial(async()=>{
+   const rows=snapshot?snapshot.rows:await serial(async()=>{
     const d=await read()
     if(!['login','list'].includes(b.action)){
      const x=d.rows.find(x=>x.id===b.id)
