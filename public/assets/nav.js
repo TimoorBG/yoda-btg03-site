@@ -136,8 +136,6 @@
      const outgoing=layer.animate([{opacity:1,transform:'translate3d(0,0,0)'},{opacity:0,transform:'translate3d('+(-direction*26)+'px,0,0)'}],{duration:205,easing:'cubic-bezier(.36,0,.4,1)',fill:'forwards'})
      outgoing.finished.then(()=>layer.remove(),()=>layer.remove())
     }
-    footer.querySelector('.credit')?.remove()
-    if(data.credit)footer.insertAdjacentHTML('beforeend',data.credit)
     if(slot&&!modelStarted){
      modelStarted=true
      const script=document.createElement('script')

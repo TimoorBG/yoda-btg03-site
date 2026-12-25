@@ -256,3 +256,15 @@ body .tiles>a,body .cards>*,body .tiles>a:hover{background:transparent;color:var
 body .tiles>a span,body .cards>* p{color:var(--muted)}
 body .tiles{gap:0 28px}
 body .tiles>a:hover strong{color:#803605}
+#mechanism .viewport{pointer-events:auto;overflow:visible}
+#mechanism .scenehead{z-index:2;top:0}
+#mechanism .viewport canvas,#mechanism .viewport .poster{transform:none!important;clip-path:none;pointer-events:none}
+#mechanism .viewport canvas[data-ui=stage]{pointer-events:auto;cursor:pointer;transition:opacity .32s}
+#mechanism .viewport canvas[data-ui=light]{filter:drop-shadow(1.3px 0 #f47721) drop-shadow(-1.3px 0 #f47721) drop-shadow(0 1.3px #f47721) drop-shadow(0 -1.3px #f47721) drop-shadow(0 0 5px #ff8c3899)}
+#mechanism .pieces[data-ui=list]{display:flex;flex-flow:row wrap;justify-content:center;gap:6px;max-width:100%;margin-top:5px}
+#mechanism .pieces[hidden]{display:none}
+#mechanism .pieces[data-ui=list] button{min-height:40px;padding:8px 13px;border-radius:26px;font-size:14px;line-height:1.2}
+@media(max-width:600px){#mechanism .pieces[data-ui=list] button{padding:7px 10px;font-size:13px}#mechanism .viewport{margin-top:18px}}
+#mechanism .pieces[data-ui=list] button{flex:0 0 auto;white-space:nowrap;min-height:44px}
+#mechanism .pieces[data-ui=list]{width:min(100%,395px)}
+@media(max-width:400px){#mechanism .pieces[data-ui=list] button{padding:7px 8px;font-size:12px}}
