@@ -11,6 +11,16 @@ import {pathToFileURL} from 'node:url'
 export function server(deliver,origin='https://yoda-medvedkovo.ru',ready=()=>true,admin=null,crm=null){
  const limits=new Map()
  return createServer(async(req,res)=>{
+  // Public shutdown. Keep staff tools, monitoring and ownership verification reachable.
+  const path=req.url.split('?')[0]
+  if(path==='/robots.txt'){
+   res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'})
+   return res.end('User-agent: *\nDisallow: /\n')
+  }
+  if(!/^\/(admin|desk)(?:\/|$)/.test(path)&&!['/desk.js','/health','/assets/manrope.ttf','/yandex_1d08a38e3164f3a7.html'].includes(path)){
+   res.writeHead(410,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Robots-Tag':'noindex'})
+   return res.end('Сайт отключён.')
+  }
   if(redirect(req,res))return
   if(req.url.split('?')[0]==='/kupit-telefon.html'){
    res.writeHead(410,{'Content-Type':'text/html; charset=utf-8','X-Robots-Tag':'noindex'})
@@ -54,7 +64,7 @@ export function server(deliver,origin='https://yoda-medvedkovo.ru',ready=()=>tru
 }
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
  const {BOT_TOKEN,OWNER_CHAT_ID,PORT=3000}=process.env
- checkPrimary()
+ // Public sitemap is offline during shutdown.
  const admin=manager()
  admin.load()
  let active=false,staff
